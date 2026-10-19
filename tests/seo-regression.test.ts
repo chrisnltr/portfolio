@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { isNonProductionDeployment } from "~/utils/deploymentEnv";
 import { projects } from "~/data/projects";
 import { getPublicSitemapUrls, staticPublicPaths } from "~/data/publicRoutes";
 import {
@@ -126,5 +127,15 @@ describe("SEO regression data", () => {
     const descriptions = copies.map((copy) => copy.description);
     expect(new Set(titles).size).toBe(titles.length);
     expect(new Set(descriptions).size).toBe(descriptions.length);
+  });
+});
+
+describe("preview indexing guard", () => {
+  it("flags only Vercel preview/development deployments", () => {
+    expect(isNonProductionDeployment("preview")).toBe(true);
+    expect(isNonProductionDeployment("development")).toBe(true);
+    expect(isNonProductionDeployment("production")).toBe(false);
+    expect(isNonProductionDeployment(undefined)).toBe(false);
+    expect(isNonProductionDeployment("")).toBe(false);
   });
 });
