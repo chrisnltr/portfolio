@@ -24,6 +24,10 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   "update:modelValue": [token: string];
+  /** Widget could not load or run. `code` is Cloudflare's client error code. */
+  error: [code: string];
+  /** Widget produced a token again after an earlier error. */
+  recovered: [];
 }>();
 
 const containerRef = ref<HTMLElement | null>(null);
@@ -45,12 +49,16 @@ function renderWidget() {
     theme: props.theme,
     callback: (token: string) => {
       emit("update:modelValue", token);
+      emit("recovered");
     },
     "expired-callback": () => {
       emit("update:modelValue", "");
     },
-    "error-callback": () => {
+    "error-callback": (code?: string) => {
       emit("update:modelValue", "");
+      emit("error", String(code || "unknown"));
+      // Let Turnstile apply its own retry logic for transient errors.
+      return false;
     },
   });
 }
@@ -68,10 +76,17 @@ defineExpose({ reset });
 
 onMounted(async () => {
   try {
-    await loadTurnstileScript();
+    // A blocked script (network, content blocker) may never fire load/error.
+    await Promise.race([
+      loadTurnstileScript(),
+      new Promise((_, reject) =>
+        window.setTimeout(() => reject(new Error("Turnstile script timeout")), 15000),
+      ),
+    ]);
     renderWidget();
   } catch (err) {
     console.error("Turnstile init error:", err);
+    emit("error", "script-load");
   }
 });
 

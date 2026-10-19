@@ -314,6 +314,13 @@ export const de: AppTranslations = {
     validationEmailInvalid: "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
     validationMessageRequired: "Bitte schreiben Sie kurz, worum es geht.",
     validationTurnstileRequired: "Bitte bestätigen Sie den Spam-Schutz.",
+    turnstileUnavailableTitle: "Der Spam-Schutz lädt gerade nicht.",
+    turnstileUnavailableBody:
+      "Ohne ihn kann das Formular nicht gesendet werden. Ihre Eingaben bleiben auf dieser Seite erhalten. Schreiben Sie mir stattdessen direkt per E-Mail, Ihre Angaben werden dabei übernommen.",
+    turnstileRetryBody:
+      "Die Spam-Prüfung hat nicht geklappt. Ihre Eingaben bleiben erhalten. Bitte versuchen Sie es noch einmal oder schreiben Sie mir direkt per E-Mail.",
+    turnstileRetryLabel: "Spam-Schutz erneut laden",
+    mailFallbackLabel: "Anfrage per E-Mail senden",
     spamProtectionLabel: "Dieses Feld leer lassen (Spam-Schutz).",
     privacyConsentLabel:
       "Ich habe die Datenschutzerklärung gelesen und bin mit der Verarbeitung meiner Angaben zur Bearbeitung der Anfrage einverstanden.",

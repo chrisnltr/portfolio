@@ -6,7 +6,7 @@ type TurnstileApi = {
       theme?: "dark" | "light" | "auto";
       callback?: (token: string) => void;
       "expired-callback"?: () => void;
-      "error-callback"?: () => void;
+      "error-callback"?: (errorCode?: string) => boolean | void;
     },
   ) => string;
   reset: (widgetId?: string) => void;
@@ -61,6 +61,16 @@ export function loadTurnstileScript(): Promise<void> {
   });
 
   return sharedScriptPromise;
+}
+
+/**
+ * Turnstile client error codes that a reload or retry will not fix
+ * (configuration problems, e.g. 110200 = hostname not authorized for the sitekey).
+ * See https://developers.cloudflare.com/turnstile/troubleshooting/client-side-errors/
+ */
+export function isTurnstileConfigError(code: string | undefined): boolean {
+  if (!code) return false;
+  return /^1(10100|10110|10200|10420|10430)$/.test(code) || code.startsWith("1102");
 }
 
 export type { TurnstileApi };

@@ -270,8 +270,40 @@
                     v-model="turnstileToken"
                     :site-key="turnstileSiteKey"
                     theme="light"
+                    @error="onTurnstileError"
+                    @recovered="turnstileErrorCode = ''"
                   />
-                  <p v-if="errors.turnstile" class="funnel__error" role="alert">
+                  <div
+                    v-if="turnstileErrorCode"
+                    class="funnel__status funnel__status--captcha"
+                    role="alert"
+                    :data-turnstile-error="turnstileErrorCode"
+                  >
+                    <p v-if="turnstileConfigError" class="funnel__status-text">
+                      <strong>{{ messages.contact.turnstileUnavailableTitle }}</strong>
+                      {{ messages.contact.turnstileUnavailableBody }}
+                    </p>
+                    <p v-else class="funnel__status-text">
+                      {{ messages.contact.turnstileRetryBody }}
+                    </p>
+                    <div class="funnel__status-actions">
+                      <a :href="mailFallbackHref" class="funnel__privacy-link" @click="onMailFallback">
+                        {{ messages.contact.mailFallbackLabel }}
+                      </a>
+                      <button
+                        v-if="!turnstileConfigError"
+                        type="button"
+                        class="funnel__text-btn"
+                        @click="retryTurnstile"
+                      >
+                        {{ messages.contact.turnstileRetryLabel }}
+                      </button>
+                    </div>
+                    <p class="funnel__status-text funnel__status-meta">
+                      {{ fallbackEmail }} · Fehlercode {{ turnstileErrorCode }}
+                    </p>
+                  </div>
+                  <p v-else-if="errors.turnstile" class="funnel__error" role="alert">
                     {{ errors.turnstile }}
                   </p>
                 </div>
@@ -395,6 +427,7 @@ import {
   funnelStepProps,
 } from "~/utils/funnelTracking";
 import { readContactSuccessTransactionId } from "~/utils/optionalTracking";
+import { isTurnstileConfigError } from "~/utils/turnstile";
 
 const emit = defineEmits<{
   "update:step": [step: number];
@@ -438,6 +471,13 @@ const statusMessage = ref("");
 const turnstileToken = ref("");
 const turnstileRef = ref<{ reset: () => void } | null>(null);
 const needsEditorOpen = ref(false);
+/** Cloudflare client error code, or "script-load" if the widget never loaded. */
+const turnstileErrorCode = ref("");
+const turnstileConfigError = computed(
+  () =>
+    turnstileErrorCode.value === "script-load" ||
+    isTurnstileConfigError(turnstileErrorCode.value),
+);
 
 const nameInputRef = ref<HTMLInputElement | null>(null);
 const emailInputRef = ref<HTMLInputElement | null>(null);
@@ -593,6 +633,32 @@ function onFormStart() {
   });
 }
 
+function onTurnstileError(code: string) {
+  turnstileErrorCode.value = code;
+  clearError("turnstile");
+}
+
+function retryTurnstile() {
+  turnstileErrorCode.value = "";
+  resetTurnstile();
+}
+
+/** mailto with the visitor's own inputs, opened locally in their mail app. */
+const mailFallbackHref = computed(() => {
+  const subject = `Erstgespräch-Anfrage (${selectedNeedLabels.value || "Website"})`;
+  const body = [
+    buildMessageBody(),
+    "",
+    `Name: ${form.name.trim()}`,
+    ...(form.phone.trim() ? [`Telefon: ${form.phone.trim()}`] : []),
+  ].join("\n");
+  return `mailto:${fallbackEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+});
+
+function onMailFallback() {
+  track("email_click", { location: "contact-funnel-captcha-fallback" });
+}
+
 function resetTurnstile() {
   turnstileToken.value = "";
   turnstileRef.value?.reset();
@@ -673,7 +739,10 @@ async function submit() {
   if (!needsOk || !detailsOk) {
     track("contact_form_submit_error", {
       project_type: trackingProjectType,
-      error_type: classifyContactSubmitError({ phase: "validation" }),
+      error_type:
+        turnstileErrorCode.value && errors.turnstile
+          ? "captcha"
+          : classifyContactSubmitError({ phase: "validation" }),
     });
     focusFirstInvalid();
     return;
@@ -1366,6 +1435,29 @@ async function submit() {
   font-size: 0.9rem;
   line-height: 1.5;
   color: #991b1b;
+}
+
+.funnel__status--captcha {
+  margin-top: 0.25rem;
+}
+
+.funnel__status-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.25rem;
+}
+
+.funnel__status-actions .funnel__privacy-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-weight: 600;
+}
+
+.funnel__status-meta {
+  font-size: 0.8rem;
+  opacity: 0.85;
 }
 
 .funnel__submit-note {

@@ -216,6 +216,11 @@ export type ContactSection = {
   validationEmailInvalid: string;
   validationMessageRequired: string;
   validationTurnstileRequired: string;
+  turnstileUnavailableTitle: string;
+  turnstileUnavailableBody: string;
+  turnstileRetryBody: string;
+  turnstileRetryLabel: string;
+  mailFallbackLabel: string;
   spamProtectionLabel: string;
   privacyConsentLabel: string;
   validationPrivacyRequired: string;

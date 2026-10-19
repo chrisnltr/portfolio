@@ -15,6 +15,7 @@ import {
 } from "~/data/websiteLanding";
 import { contactPath } from "~/data/navigation";
 import { projects } from "~/data/projects";
+import { isTurnstileConfigError } from "~/utils/turnstile";
 
 const read = (path: string) => readFileSync(resolve(path), "utf8");
 
@@ -213,5 +214,26 @@ describe("contact funnel safeguards", () => {
     expect(api).toContain("import.meta.dev ? process.env.CONTACT_MAIL_TRANSPORT : undefined");
     expect(api).toContain("verifyTurnstileToken");
     expect(api.indexOf("verifyTurnstileToken(\n")).toBeLessThan(api.indexOf("devTransport ==="));
+  });
+
+  it("classifies Turnstile configuration errors (e.g. 110200 unauthorized hostname)", () => {
+    expect(isTurnstileConfigError("110200")).toBe(true);
+    expect(isTurnstileConfigError("110100")).toBe(true);
+    expect(isTurnstileConfigError("600010")).toBe(false);
+    expect(isTurnstileConfigError(undefined)).toBe(false);
+  });
+
+  it("offers a direct email fallback when Turnstile is unavailable", () => {
+    const widget = read("components/contact/TurnstileWidget.vue");
+    expect(widget).toContain('emit("error"');
+    expect(widget).toContain('"script-load"');
+    expect(funnel).toContain('@error="onTurnstileError"');
+    expect(funnel).toContain("mailFallbackHref");
+    expect(funnel).toContain("turnstileUnavailableBody");
+  });
+
+  it("logs Turnstile rejections with codes only", () => {
+    expect(api).toContain('"error-codes"');
+    expect(api).toContain("Turnstile verification rejected");
   });
 });

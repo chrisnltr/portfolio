@@ -67,6 +67,7 @@ interface ContactBody {
 interface TurnstileVerifyResponse {
   success: boolean;
   "error-codes"?: string[];
+  hostname?: string;
 }
 
 async function verifyTurnstileToken(
@@ -92,7 +93,15 @@ async function verifyTurnstileToken(
     },
   );
 
-  return result?.success === true;
+  if (result?.success !== true) {
+    // Codes + hostname only (no form data) to diagnose sitekey/hostname setup.
+    console.warn("Turnstile verification rejected:", {
+      errorCodes: result?.["error-codes"] ?? [],
+      hostname: result?.hostname ?? null,
+    });
+    return false;
+  }
+  return true;
 }
 
 function buildEmailContent(input: {
