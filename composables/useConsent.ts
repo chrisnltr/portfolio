@@ -20,7 +20,6 @@ import {
   updateGoogleConsent,
 } from "~/utils/optionalTracking";
 
-let analyticsInjected = false;
 let googleDefaultsInitialized = false;
 let optionalScriptsInjected = false;
 
@@ -31,13 +30,6 @@ function ensureGoogleConsentDefaults(): void {
     initGoogleConsentDefaults();
     googleDefaultsInitialized = true;
   }
-}
-
-async function injectVercelAnalytics(): Promise<void> {
-  if (!import.meta.client || analyticsInjected) return;
-  const { injectAnalytics } = await import("@vercel/analytics/nuxt/runtime");
-  injectAnalytics();
-  analyticsInjected = true;
 }
 
 function getIds() {
@@ -127,9 +119,6 @@ export function useConsent() {
     hydrated.value = true;
     bannerVisible.value = !isConsentValid(stored);
     ensureGoogleConsentDefaults();
-    if (stored?.categories.statistics) {
-      void injectVercelAnalytics();
-    }
     if (stored) {
       syncOptionalTracking(stored.categories);
       if (!stored.categories.marketing) {
@@ -150,10 +139,6 @@ export function useConsent() {
     bannerVisible.value = false;
     settingsOpen.value = false;
 
-    if (next.categories.statistics) {
-      void injectVercelAnalytics();
-    }
-
     syncOptionalTracking(next.categories);
 
     if (previousMarketing && !next.categories.marketing) {
@@ -164,18 +149,16 @@ export function useConsent() {
       (previousStatistics && !next.categories.statistics) ||
       (previousMarketing && !next.categories.marketing);
 
-    if (disabledOptional || (!next.categories.statistics && analyticsInjected)) {
+    if (disabledOptional) {
       if (!next.categories.statistics && !next.categories.marketing) {
         removeOptionalThirdPartyArtifacts();
         clearMarketingAttribution();
-        analyticsInjected = false;
         optionalScriptsInjected = false;
         if (options?.reloadIfNeeded !== false && import.meta.client) {
           window.location.reload();
         }
-      } else if (!next.categories.statistics && analyticsInjected) {
+      } else if (!next.categories.statistics) {
         removeOptionalThirdPartyArtifacts();
-        analyticsInjected = false;
         optionalScriptsInjected = false;
         if (options?.reloadIfNeeded !== false && import.meta.client) {
           window.location.reload();
@@ -226,7 +209,6 @@ export function useConsent() {
     watch(
       [hasStatisticsConsent, hasMarketingConsent],
       ([stats, marketing]) => {
-        if (stats) void injectVercelAnalytics();
         syncOptionalTracking({ statistics: stats, marketing });
       },
       { immediate: false },
