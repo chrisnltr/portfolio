@@ -4,15 +4,29 @@ import type {
   AnalyticsEventProps,
   ContactFormErrorType,
   FunnelBudgetBand,
+  FunnelProjectType,
   FunnelStepName,
+  WebsiteCtaOffer,
   WebsiteCtaPlacement,
 } from "~/types/analytics";
 
-export const FUNNEL_STEP_NAMES: Readonly<Record<number, FunnelStepName>> = {
-  1: "needs",
-  2: "budget",
-  3: "details",
-};
+/**
+ * Step names per funnel variant. With a preselected project type (`?projekt=`)
+ * the funnel is a single form; otherwise "project" (needs + budget) → "details".
+ */
+export function funnelStepNames(preselected: boolean): readonly FunnelStepName[] {
+  return preselected ? ["details"] : ["project", "details"];
+}
+
+/** Map `?projekt=` to a funnel project type. Unknown values are ignored. */
+export function funnelProjectTypeFromQuery(
+  value: unknown,
+): Exclude<FunnelProjectType, "unspecified"> | null {
+  const raw = (Array.isArray(value) ? value[0] : value);
+  const normalized = String(raw ?? "").trim().toLowerCase();
+  if (normalized === "website" || normalized === "software") return normalized;
+  return null;
+}
 
 export const BUDGET_BAND_BY_ID: Readonly<
   Record<FunnelBudgetId, FunnelBudgetBand>
@@ -24,9 +38,6 @@ export const BUDGET_BAND_BY_ID: Readonly<
   unsure: "open",
 };
 
-export function funnelStepName(stepNumber: number): FunnelStepName | null {
-  return FUNNEL_STEP_NAMES[stepNumber] ?? null;
-}
 
 export function budgetBandFromId(
   budgetId: FunnelBudgetId | "" | null | undefined,
@@ -35,14 +46,17 @@ export function budgetBandFromId(
   return BUDGET_BAND_BY_ID[budgetId];
 }
 
-export function websiteFunnelProps(
+export function funnelStepProps(
+  projectType: FunnelProjectType,
+  stepNames: readonly FunnelStepName[],
   stepNumber: number,
   extras?: AnalyticsEventProps,
 ): AnalyticsEventProps {
-  const step_name = funnelStepName(stepNumber);
+  const step_name = stepNames[stepNumber - 1];
   return {
-    project_type: "website",
+    project_type: projectType,
     step_number: stepNumber,
+    step_total: stepNames.length,
     ...(step_name ? { step_name } : {}),
     ...extras,
   };
@@ -90,9 +104,11 @@ export function createAnalyticsOnceTracker(
 export function trackWebsiteCta(
   track: (name: AnalyticsEventName, props?: AnalyticsEventProps) => void,
   cta_placement: WebsiteCtaPlacement,
+  offer: WebsiteCtaOffer = "website",
 ): void {
   track("website_cta_click", {
     cta_placement,
+    offer,
     destination: "contact_funnel",
   });
 }

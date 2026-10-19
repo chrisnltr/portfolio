@@ -30,9 +30,9 @@ export const resumeSeo: SeoCopy = {
 };
 
 export const contactSeo: SeoCopy = {
-  title: "Erstgespräch vereinbaren | Chris Leon Noltemeier",
+  title: "Erstgespräch anfragen | Chris Leon Noltemeier",
   description:
-    "Kostenloses Erstgespräch in drei kurzen Schritten zu Website, Shop oder Software. Persönliche Rückmeldung aus Bad Essen.",
+    "Kostenloses Erstgespräch zu Website, Shop oder Software anfragen. Kurze Anfrage, persönliche Rückmeldung aus Bad Essen.",
 };
 
 export const websiteLandingSeo: SeoCopy = {

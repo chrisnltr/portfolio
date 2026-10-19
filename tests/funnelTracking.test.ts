@@ -4,10 +4,16 @@ import {
   budgetBandFromId,
   classifyContactSubmitError,
   createAnalyticsOnceTracker,
-  funnelStepName,
+  funnelProjectTypeFromQuery,
+  funnelStepNames,
+  funnelStepProps,
   trackWebsiteCta,
-  websiteFunnelProps,
 } from "../utils/funnelTracking";
+
+const websiteSteps = funnelStepNames(true);
+const generalSteps = funnelStepNames(false);
+const websiteFunnelProps = (step: number, extras?: AnalyticsEventProps) =>
+  funnelStepProps("website", websiteSteps, step, extras);
 import {
   dispatchPlatformEvent,
   resetOptionalTrackingState,
@@ -19,11 +25,18 @@ import {
 } from "../utils/analyticsConfig";
 
 describe("funnel tracking helpers", () => {
-  it("maps step numbers to technical step_name values", () => {
-    expect(funnelStepName(1)).toBe("needs");
-    expect(funnelStepName(2)).toBe("budget");
-    expect(funnelStepName(3)).toBe("details");
-    expect(funnelStepName(99)).toBeNull();
+  it("uses a single details step for preselected entries, two steps otherwise", () => {
+    expect(funnelStepNames(true)).toEqual(["details"]);
+    expect(funnelStepNames(false)).toEqual(["project", "details"]);
+  });
+
+  it("accepts only implemented ?projekt= values", () => {
+    expect(funnelProjectTypeFromQuery("website")).toBe("website");
+    expect(funnelProjectTypeFromQuery("Software")).toBe("software");
+    expect(funnelProjectTypeFromQuery(["website", "software"])).toBe("website");
+    expect(funnelProjectTypeFromQuery("shop")).toBeNull();
+    expect(funnelProjectTypeFromQuery(undefined)).toBeNull();
+    expect(funnelProjectTypeFromQuery("")).toBeNull();
   });
 
   it("maps budget ids to closed budget_band enums", () => {
@@ -34,11 +47,21 @@ describe("funnel tracking helpers", () => {
     expect(budgetBandFromId("unsure")).toBe("open");
   });
 
-  it("builds website funnel props without free text", () => {
+  it("builds funnel step props without free text", () => {
     expect(websiteFunnelProps(1)).toEqual({
       project_type: "website",
       step_number: 1,
-      step_name: "needs",
+      step_total: 1,
+      step_name: "details",
+    });
+    expect(
+      funnelStepProps("unspecified", generalSteps, 1, { budget_band: "open" }),
+    ).toEqual({
+      project_type: "unspecified",
+      step_number: 1,
+      step_total: 2,
+      step_name: "project",
+      budget_band: "open",
     });
   });
 
@@ -58,11 +81,18 @@ describe("funnel tracking helpers", () => {
     expect(classifyContactSubmitError({ phase: "api" })).toBe("unknown");
   });
 
-  it("tracks website CTA with placement + destination only", () => {
+  it("tracks website CTA with placement, offer + destination only", () => {
     const track = vi.fn();
     trackWebsiteCta(track, "hero");
     expect(track).toHaveBeenCalledWith("website_cta_click", {
       cta_placement: "hero",
+      offer: "website",
+      destination: "contact_funnel",
+    });
+    trackWebsiteCta(track, "software", "software");
+    expect(track).toHaveBeenLastCalledWith("website_cta_click", {
+      cta_placement: "software",
+      offer: "software",
       destination: "contact_funnel",
     });
   });
@@ -220,13 +250,10 @@ describe("submit success / error conversion rules", () => {
     trackWebsiteCta(track, "hero");
     once("start", "contact_funnel_start", { project_type: "website" });
     once("v1", "contact_funnel_step_view", websiteFunnelProps(1));
-    once("c1", "contact_funnel_step_complete", websiteFunnelProps(1));
-    once("v2", "contact_funnel_step_view", websiteFunnelProps(2));
-    once("c2", "contact_funnel_step_complete", {
-      ...websiteFunnelProps(2),
+    track("contact_form_start", { project_type: "website" });
+    once("c1", "contact_funnel_step_complete", websiteFunnelProps(1, {
       budget_band: "1500_3000",
-    });
-    once("v3", "contact_funnel_step_view", websiteFunnelProps(3));
+    }));
     track("contact_form_submit_attempt", { project_type: "website" });
     track("contact_form_submit_success", { project_type: "website" });
 
@@ -235,10 +262,8 @@ describe("submit success / error conversion rules", () => {
       "website_cta_click",
       "contact_funnel_start",
       "contact_funnel_step_view",
+      "contact_form_start",
       "contact_funnel_step_complete",
-      "contact_funnel_step_view",
-      "contact_funnel_step_complete",
-      "contact_funnel_step_view",
       "contact_form_submit_attempt",
       "contact_form_submit_success",
     ]);

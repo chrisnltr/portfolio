@@ -1,276 +1,253 @@
 <template>
   <section
     id="website-projekte"
-    class="wl-projects"
-    aria-labelledby="website-projects-title"
+    class="wl-section wl-ref"
+    aria-labelledby="website-ref-title"
   >
     <div class="container-page">
-      <header class="wl-projects__intro">
-        <p class="wl-projects__eyebrow">Ausgewählte Projekte</p>
-        <h2 id="website-projects-title" class="wl-projects__title">
-          Websites, die Unternehmen professionell nach außen tragen.
+      <header class="wl-ref__head">
+        <h2 id="website-ref-title" class="wl-h2">
+          Ein Beispiel aus der Praxis: {{ reference.title }}
         </h2>
-        <p class="wl-projects__lead">
-          Ein Einblick in Projekte, bei denen Design, klare Nutzerführung und
-          eine saubere technische Umsetzung zusammenkommen.
+        <p class="wl-lead">
+          {{ reference.subtitle }}, live unter {{ reference.externalLabel }}.
+          So lief das Projekt ab.
         </p>
       </header>
 
-      <div class="wl-projects__list">
-        <article
-          v-for="project in projects"
-          :key="project.id"
-          class="wl-project"
-          :class="`wl-project--media-${project.mediaSide}`"
-        >
-          <div class="wl-project__media">
-            <div
-              v-if="project.media.kind === 'image'"
-              class="wl-project__browser"
-            >
-              <div class="wl-project__chrome" aria-hidden="true">
-                <span /><span /><span />
-              </div>
-              <div class="wl-project__screen">
-                <img
-                  :src="project.media.src"
-                  :alt="project.media.alt"
-                  :width="project.media.width"
-                  :height="project.media.height"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </div>
-            </div>
-            <ProjectBrowserShowcase
-              v-else
-              :title="project.title"
-              :pending-badge="inDevelopmentBadge"
-            />
-          </div>
+      <ol class="wl-ref__steps">
+        <li v-for="item in reference.steps" :key="item.id" class="wl-ref__step">
+          <h3 class="wl-ref__step-title">{{ item.title }}</h3>
+          <p class="wl-ref__step-text">{{ item.text }}</p>
+        </li>
+      </ol>
 
-          <div class="wl-project__copy">
-            <p class="wl-project__type">{{ project.positioning }}</p>
-            <h3 class="wl-project__name">{{ project.title }}</h3>
-            <p class="wl-project__situation">{{ project.situation }}</p>
-            <p class="wl-project__description">{{ project.description }}</p>
-            <ul class="wl-project__features">
-              <li v-for="feature in project.features" :key="feature">
-                {{ feature }}
-              </li>
-            </ul>
-            <NuxtLink :to="project.caseStudyPath" class="wl-project__link">
-              <span>Case Study ansehen</span>
-              <span aria-hidden="true">→</span>
+      <div class="wl-ref__links">
+        <NuxtLink :to="reference.caseStudyPath" class="wl-link">
+          Projekt im Detail ansehen
+        </NuxtLink>
+        <a
+          :href="reference.externalUrl"
+          class="wl-link"
+          target="_blank"
+          rel="noopener noreferrer"
+          @click="onExternal"
+        >
+          {{ reference.externalLabel }} öffnen
+          <span class="sr-only">(öffnet in neuem Tab)</span>
+        </a>
+      </div>
+
+      <div class="wl-ref__transfer">
+        <div>
+          <h3 class="wl-ref__transfer-title">{{ reference.transferTitle }}</h3>
+          <p class="wl-ref__transfer-text">{{ reference.transferText }}</p>
+        </div>
+        <NuxtLink :to="contactTo" class="btn-cta wl-ref__cta" @click="onCta">
+          Kostenloses Erstgespräch anfragen
+        </NuxtLink>
+      </div>
+
+      <div class="wl-ref__more">
+        <h3 class="wl-ref__more-title">Weitere Arbeiten</h3>
+        <ul class="wl-ref__more-list">
+          <li v-for="item in moreWork" :key="item.id" class="wl-ref__more-item">
+            <NuxtLink :to="item.path" class="wl-ref__more-link">
+              <span class="wl-ref__more-name">{{ item.title }}</span>
+              <span class="wl-ref__more-desc">{{ item.description }}</span>
+              <span class="wl-ref__more-status">{{ item.status }}</span>
             </NuxtLink>
-          </div>
-        </article>
+          </li>
+        </ul>
       </div>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed } from "vue";
-import ProjectBrowserShowcase from "~/components/projects/ProjectBrowserShowcase.vue";
-import { useI18n } from "~/composables/useI18n";
-import { websiteLandingProjects } from "~/data/websiteLanding";
+import { useAnalytics } from "~/composables/useAnalytics";
+import { useWebsiteContactLink } from "~/composables/useWebsiteContactLink";
+import {
+  websiteLandingMoreWork,
+  websiteLandingReference,
+} from "~/data/websiteLanding";
+import { trackWebsiteCta } from "~/utils/funnelTracking";
 
-const { messages } = useI18n();
-const projects = websiteLandingProjects;
-const inDevelopmentBadge = computed(
-  () => messages.value.projectReferences.inDevelopmentBadge,
-);
+const { track } = useAnalytics();
+const { contactTo } = useWebsiteContactLink();
+const reference = websiteLandingReference;
+const moreWork = websiteLandingMoreWork;
+
+function onCta() {
+  trackWebsiteCta(track, "projects");
+}
+
+function onExternal() {
+  track("external_project_click", {
+    project: reference.id,
+    location: "website-landing-reference",
+  });
+}
 </script>
 
 <style scoped>
-.wl-projects {
-  padding-block: clamp(3rem, 6vw, 5rem);
-  background: transparent;
+.wl-ref {
+  padding-top: clamp(2.75rem, 5vw, 4.5rem);
 }
 
-.wl-projects__intro {
-  max-width: 40rem;
-  margin-bottom: clamp(2rem, 4vw, 3rem);
+.wl-ref__head {
+  max-width: 44rem;
 }
 
-.wl-projects__eyebrow {
-  margin: 0 0 0.75rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-accent);
-}
-
-.wl-projects__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.75rem, 3.6vw, 2.55rem);
-  font-weight: 750;
-  letter-spacing: -0.035em;
-  line-height: 1.12;
-  color: var(--color-text);
-  text-wrap: balance;
-}
-
-.wl-projects__lead {
-  margin: 0.85rem 0 0;
-  max-width: 36rem;
-  font-size: 1.05rem;
-  line-height: 1.6;
-  color: var(--color-text-muted);
-}
-
-.wl-projects__list {
-  display: grid;
-  gap: clamp(2.5rem, 5vw, 4rem);
-}
-
-.wl-project {
-  display: grid;
-  gap: clamp(1.35rem, 3vw, 2.25rem);
-  align-items: center;
-}
-
-.wl-project__media {
-  min-width: 0;
-}
-
-.wl-project__browser {
-  border: 1px solid var(--color-border-strong);
-  border-radius: 14px;
-  overflow: hidden;
-  background: var(--color-surface);
-  box-shadow:
-    0 1px 2px rgba(18, 26, 38, 0.05),
-    0 16px 40px rgba(18, 26, 38, 0.08);
-}
-
-.wl-project__chrome {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.7rem 0.9rem;
-  border-bottom: 1px solid var(--color-border);
-  background: #f7f9fc;
-}
-
-.wl-project__chrome span {
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 999px;
-  background: rgba(18, 26, 38, 0.14);
-}
-
-.wl-project__screen {
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  background: var(--color-bg-soft);
-}
-
-.wl-project__screen img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center top;
-}
-
-.wl-project__copy {
-  display: grid;
-  gap: 0.7rem;
-  min-width: 0;
-}
-
-.wl-project__type {
-  margin: 0;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-accent);
-}
-
-.wl-project__name {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.45rem, 2.8vw, 1.9rem);
-  font-weight: 750;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-  color: var(--color-text);
-}
-
-.wl-project__situation,
-.wl-project__description {
-  margin: 0;
-  font-size: 0.98rem;
-  line-height: 1.55;
-  color: var(--color-text-muted);
-}
-
-.wl-project__features {
+.wl-ref__steps {
   list-style: none;
-  margin: 0.25rem 0 0;
+  counter-reset: ref-step;
+  margin: clamp(2rem, 4vw, 3rem) 0 0;
   padding: 0;
   display: grid;
-  gap: 0.45rem;
+  gap: 1.75rem;
 }
 
-.wl-project__features li {
+@media (min-width: 900px) {
+  .wl-ref__steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1.5rem, 3vw, 2.75rem);
+  }
+}
+
+.wl-ref__step {
+  counter-increment: ref-step;
   position: relative;
-  padding-left: 1.15rem;
-  font-size: 0.95rem;
-  font-weight: 550;
+  padding-top: 1.1rem;
+  border-top: 2px solid var(--color-text);
+}
+
+.wl-ref__step:last-child {
+  border-top-color: var(--color-accent);
+}
+
+.wl-ref__step-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
   color: var(--color-text);
-  line-height: 1.4;
 }
 
-.wl-project__features li::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0.55em;
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 999px;
-  background: var(--color-accent);
+.wl-ref__step-title::before {
+  content: counter(ref-step) ". ";
+  color: var(--color-text-subtle);
 }
 
-.wl-project__link {
-  justify-self: start;
-  display: inline-flex;
+.wl-ref__step-text {
+  margin: 0.55rem 0 0;
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: var(--color-text-muted);
+}
+
+.wl-ref__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+  margin-top: 1.5rem;
+}
+
+.wl-ref__transfer {
+  display: grid;
+  gap: 1.25rem;
   align-items: center;
-  gap: 0.4rem;
-  margin-top: 0.35rem;
-  color: var(--color-accent);
+  margin-top: clamp(2.5rem, 5vw, 3.5rem);
+  padding: clamp(1.4rem, 3vw, 2rem);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+@media (min-width: 900px) {
+  .wl-ref__transfer {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2.5rem;
+  }
+}
+
+.wl-ref__transfer-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.wl-ref__transfer-text {
+  margin: 0.5rem 0 0;
+  max-width: 44rem;
+  line-height: 1.65;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 639px) {
+  .wl-ref__cta {
+    width: 100%;
+  }
+}
+
+.wl-ref__more {
+  margin-top: clamp(2rem, 4vw, 2.75rem);
+}
+
+.wl-ref__more-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
   font-weight: 650;
+  color: var(--color-text);
+}
+
+.wl-ref__more-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.wl-ref__more-item {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.wl-ref__more-link {
+  display: grid;
+  gap: 0.15rem 1.5rem;
+  padding: 0.9rem 0.25rem;
+  color: inherit;
   text-decoration: none;
-  border-radius: 4px;
 }
 
-.wl-project__link:hover {
-  color: var(--color-accent-hover);
+@media (min-width: 720px) {
+  .wl-ref__more-link {
+    grid-template-columns: 11rem minmax(0, 1fr) auto;
+    align-items: baseline;
+  }
 }
 
-.wl-project__link:focus-visible {
-  outline: 2px solid #93b0ff;
-  outline-offset: 2px;
+.wl-ref__more-link:hover .wl-ref__more-name {
+  color: var(--color-accent-ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
-@media (min-width: 960px) {
-  .wl-project {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    gap: clamp(2rem, 4vw, 3.25rem);
-  }
+.wl-ref__more-name {
+  font-weight: 650;
+  color: var(--color-text);
+}
 
-  .wl-project--media-right .wl-project__media {
-    order: 2;
-  }
+.wl-ref__more-desc {
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+}
 
-  .wl-project--media-right .wl-project__copy {
-    order: 1;
-  }
+.wl-ref__more-status {
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
 }
 </style>

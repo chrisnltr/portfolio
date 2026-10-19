@@ -1,96 +1,95 @@
 <template>
   <section class="wl-hero" aria-labelledby="website-landing-hero-title">
-    <div class="wl-hero__glow" aria-hidden="true" />
     <div class="container-page wl-hero__inner">
       <div class="wl-hero__copy">
-        <p class="wl-hero__eyebrow">
-          Webdesign für Selbstständige &amp; kleine Unternehmen
+        <p class="wl-hero__kicker">
+          Website erstellen lassen für Selbstständige und kleine Unternehmen
         </p>
 
         <h1 id="website-landing-hero-title" class="wl-hero__title">
-          Eine
-          <span class="wl-hero__accent">professionelle Website</span>, die
-          überzeugt.
+          Eine Website, die Ihr Angebot auf den ersten Blick erklärt.
         </h1>
 
         <p class="wl-hero__body">
-          Individuell geplant, persönlich umgesetzt und für jedes Gerät
-          optimiert - ohne Agenturumwege.
+          Ich bin Chris Noltemeier, Webentwickler aus Bad Essen. Mit Ihnen
+          kläre ich Struktur und Inhalte, gestalte ein eigenes Erscheinungsbild
+          und setze die Website so um, dass Interessenten Sie auch am
+          Smartphone schnell verstehen und erreichen.
         </p>
 
         <div class="wl-hero__actions">
-          <div class="wl-hero__primary-group">
-            <NuxtLink
-              :to="contactTo"
-              class="btn-cta wl-hero__cta"
-              @click="onPrimary"
-            >
-              <span>Kostenloses Website-Erstgespräch starten</span>
-              <span aria-hidden="true">→</span>
-            </NuxtLink>
-            <p class="wl-hero__micro">
-              Kostenlos · 15 Minuten · unverbindlich
-            </p>
-          </div>
-
           <NuxtLink
-            :to="projectsHref"
+            :to="contactTo"
+            class="btn-cta wl-hero__cta"
+            @click="onPrimary"
+          >
+            Kostenloses Erstgespräch anfragen
+          </NuxtLink>
+          <a
+            href="#website-projekte"
             class="wl-hero__secondary"
             @click="onSecondary"
           >
-            Projekte ansehen
-          </NuxtLink>
+            Arbeiten ansehen
+          </a>
         </div>
 
-        <ul class="wl-hero__trust" aria-label="Warum die Zusammenarbeit unkompliziert ist">
-          <li v-for="item in trustItems" :key="item.label" class="wl-hero__trust-item">
-            <span class="wl-hero__trust-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none">
-                <path
-                  :d="item.path"
-                  stroke="currentColor"
-                  stroke-width="1.75"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </span>
-            <span>{{ item.label }}</span>
-          </li>
-        </ul>
+        <p class="wl-hero__note">
+          Sie senden eine kurze, unverbindliche Anfrage. Danach melde ich mich
+          persönlich und wir vereinbaren einen Termin für ein Gespräch von etwa
+          15 Minuten.
+        </p>
       </div>
 
-      <div class="wl-hero__visual">
-        <WebsiteHeroVisual />
-      </div>
+      <figure class="wl-hero__visual">
+        <div class="wl-hero__stage">
+          <div class="wl-hero__browser">
+            <div class="wl-hero__browser-bar" aria-hidden="true">
+              <span class="wl-hero__dots"><i /><i /><i /></span>
+              <span class="wl-hero__url">ls-aktivstall.de</span>
+            </div>
+            <img
+              class="wl-hero__browser-img"
+              :src="media.desktop.src"
+              :srcset="media.desktop.srcset"
+              :sizes="media.desktop.sizes"
+              :alt="media.desktop.alt"
+              :width="media.desktop.width"
+              :height="media.desktop.height"
+              fetchpriority="high"
+              decoding="async"
+            />
+          </div>
+          <div class="wl-hero__phone">
+            <img
+              class="wl-hero__phone-img"
+              :src="media.mobile.src"
+              :srcset="media.mobile.srcset"
+              :sizes="media.mobile.sizes"
+              :alt="media.mobile.alt"
+              :width="media.mobile.width"
+              :height="media.mobile.height"
+              decoding="async"
+            />
+          </div>
+        </div>
+        <figcaption class="wl-hero__caption">
+          {{ media.caption }}
+        </figcaption>
+      </figure>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import WebsiteHeroVisual from "~/components/landing/WebsiteHeroVisual.vue";
 import { useAnalytics } from "~/composables/useAnalytics";
 import { useWebsiteContactLink } from "~/composables/useWebsiteContactLink";
+import { websiteLandingHeroMedia } from "~/data/websiteLanding";
 import { trackWebsiteCta } from "~/utils/funnelTracking";
 
 const { track } = useAnalytics();
 const { contactTo } = useWebsiteContactLink();
-const projectsHref = "#website-projekte";
-
-const trustItems = [
-  {
-    label: "Direkter Ansprechpartner",
-    path: "M16 19v-1.5c0-2.1-2.7-3.5-4-3.5s-4 1.4-4 3.5V19M12 12a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
-  },
-  {
-    label: "Individuell umgesetzt",
-    path: "M12 3l1.8 4.6L18.5 9l-4 3.2L15.6 17 12 14.6 8.4 17l1.1-4.8-4-3.2 4.7-1.4L12 3Z",
-  },
-  {
-    label: "Für jedes Gerät",
-    path: "M8 3.5h8A1.5 1.5 0 0 1 17.5 5v14A1.5 1.5 0 0 1 16 20.5H8A1.5 1.5 0 0 1 6.5 19V5A1.5 1.5 0 0 1 8 3.5ZM10 18h4",
-  },
-] as const;
+const media = websiteLandingHeroMedia;
 
 function onPrimary() {
   trackWebsiteCta(track, "hero");
@@ -106,249 +105,202 @@ function onSecondary() {
 
 <style scoped>
 .wl-hero {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  min-height: min(100dvh, 54rem);
-  padding-top: calc(var(--header-height) + clamp(1.5rem, 3vw, 2.5rem));
-  padding-bottom: clamp(2.5rem, 5vw, 4rem);
+  padding-top: calc(var(--header-height) + clamp(1.75rem, 4vw, 3.5rem));
+  padding-bottom: clamp(2.5rem, 5vw, 4.5rem);
   background:
-    radial-gradient(ellipse 50% 42% at 88% 12%, rgba(47, 102, 255, 0.1), transparent 58%),
-    radial-gradient(ellipse 42% 36% at 8% 78%, rgba(47, 102, 255, 0.06), transparent 62%),
-    var(--color-bg);
-  overflow: clip;
-}
-
-.wl-hero__glow {
-  position: absolute;
-  inset: auto auto 18% -12%;
-  width: min(38rem, 70vw);
-  height: min(22rem, 40vw);
-  background: radial-gradient(circle, rgba(47, 102, 255, 0.08), transparent 70%);
-  pointer-events: none;
-  z-index: 0;
+    linear-gradient(180deg, var(--color-surface) 0%, var(--color-bg) 100%);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .wl-hero__inner {
-  position: relative;
-  z-index: 1;
   display: grid;
-  gap: clamp(1.75rem, 4vw, 3rem);
+  gap: clamp(2.25rem, 5vw, 4rem);
   align-items: center;
-  width: 100%;
+}
+
+@media (min-width: 1120px) {
+  .wl-hero__inner {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
 }
 
 .wl-hero__copy {
-  display: grid;
-  gap: 0.75rem;
-  max-width: 34rem;
+  max-width: 36rem;
 }
 
-.wl-hero__eyebrow {
-  margin: 0;
-  font-size: 0.84rem;
-  font-weight: 650;
-  letter-spacing: 0.01em;
-  color: var(--color-accent);
-  line-height: 1.35;
+.wl-hero__kicker {
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--color-accent-ink);
 }
 
 .wl-hero__title {
   margin: 0;
-  max-width: 22ch;
   font-family: var(--font-display);
-  font-size: clamp(1.85rem, 5.2vw, 3.15rem);
+  font-size: clamp(2.15rem, 4.2vw, 3.35rem);
   font-weight: 750;
-  letter-spacing: -0.035em;
-  line-height: 1.08;
+  line-height: 1.04;
+  letter-spacing: -0.04em;
   color: var(--color-text);
   text-wrap: balance;
 }
 
-.wl-hero__accent {
-  color: var(--color-accent);
-  font-weight: inherit;
-  text-decoration: none;
+.wl-hero__body {
+  margin: 1.25rem 0 0;
+  font-size: clamp(1.02rem, 1.4vw, 1.15rem);
+  line-height: 1.6;
+  color: var(--color-text-muted);
+  max-width: 34rem;
 }
 
-.wl-hero__body {
-  margin: 0;
-  max-width: 32rem;
-  font-size: clamp(1rem, 1.7vw, 1.12rem);
+.wl-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-top: 1.75rem;
+}
+
+.wl-hero__cta {
+  font-size: 1rem;
+  padding-inline: 1.5rem;
+}
+
+.wl-hero__secondary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-strong);
+  text-underline-offset: 0.3em;
+  text-decoration-thickness: 1.5px;
+}
+
+.wl-hero__secondary:hover {
+  text-decoration-color: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.wl-hero__note {
+  margin: 1rem 0 0;
+  max-width: 30rem;
+  font-size: 0.88rem;
   line-height: 1.55;
   color: var(--color-text-muted);
 }
 
-.wl-hero__actions {
-  display: grid;
-  gap: 0.7rem;
-  margin-top: 0.15rem;
-}
-
-.wl-hero__primary-group {
-  display: grid;
-  gap: 0.4rem;
-}
-
-.wl-hero__cta {
-  width: 100%;
-  justify-content: center;
-  text-align: center;
-  text-decoration: none;
-}
-
-.wl-hero__micro {
-  margin: 0;
-  font-size: 0.88rem;
-  line-height: 1.35;
-  color: var(--color-text-subtle);
-}
-
-.wl-hero__secondary {
-  justify-self: start;
-  color: var(--color-text-muted);
-  font-size: 0.95rem;
-  font-weight: 550;
-  text-decoration: none;
-  border-bottom: 1px solid transparent;
-  padding-block: 0.15rem;
-  transition:
-    color var(--duration-fast) var(--ease-out),
-    border-color var(--duration-fast) var(--ease-out);
-}
-
-.wl-hero__secondary:hover {
-  color: var(--color-text);
-  border-bottom-color: rgba(18, 26, 38, 0.28);
-}
-
-.wl-hero__secondary:focus-visible,
-.wl-hero__cta:focus-visible {
-  outline: 2px solid #93b0ff;
-  outline-offset: 2px;
-}
-
-.wl-hero__trust {
-  list-style: none;
-  margin: 0.15rem 0 0;
-  padding: 0;
-  display: grid;
-  gap: 0.55rem;
-}
-
-.wl-hero__trust-item {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  font-size: 0.92rem;
-  font-weight: 550;
-  color: var(--color-text);
-}
-
-.wl-hero__trust-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  flex-shrink: 0;
-  border-radius: 8px;
-  border: 1px solid var(--color-border-strong);
-  background: var(--color-surface);
-  color: var(--color-accent);
-  box-shadow: 0 1px 2px rgba(18, 26, 38, 0.04);
-}
-
-.wl-hero__trust-icon svg {
-  width: 1.05rem;
-  height: 1.05rem;
-}
-
+/* Visual: real released project on desktop + phone */
 .wl-hero__visual {
-  width: 100%;
-  max-width: 30rem;
-  margin-inline: auto;
+  margin: 0;
   min-width: 0;
 }
 
-@media (min-width: 640px) {
-  .wl-hero__cta {
-    width: auto;
-    justify-content: flex-start;
-  }
+.wl-hero__stage {
+  position: relative;
+  padding-right: clamp(2.5rem, 9vw, 5.5rem);
+  padding-bottom: clamp(1.5rem, 4vw, 2.5rem);
+}
 
-  .wl-hero__trust {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.75rem;
-  }
+.wl-hero__browser {
+  border-radius: 12px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--color-border-strong);
+  box-shadow:
+    0 1px 2px rgba(18, 26, 38, 0.06),
+    0 24px 48px -20px rgba(18, 26, 38, 0.28);
+}
 
-  .wl-hero__trust-item {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.4rem;
-    font-size: 0.88rem;
-    line-height: 1.25;
-    white-space: nowrap;
+.wl-hero__browser-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 2rem;
+  padding-inline: 0.75rem;
+  background: #eef1f5;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.wl-hero__dots {
+  display: inline-flex;
+  gap: 0.3rem;
+}
+
+.wl-hero__dots i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: #cfd6df;
+}
+
+.wl-hero__url {
+  flex: 1;
+  max-width: 14rem;
+  padding: 0.15rem 0.6rem;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 0.72rem;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wl-hero__browser-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.wl-hero__phone {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: clamp(6.5rem, 24%, 10.5rem);
+  padding: 0.35rem;
+  border-radius: 1.4rem;
+  background: #121a26;
+  box-shadow: 0 24px 40px -18px rgba(18, 26, 38, 0.45);
+}
+
+.wl-hero__phone-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 1.1rem;
+}
+
+.wl-hero__caption {
+  margin-top: 0.9rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 1119px) {
+  .wl-hero__visual {
+    max-width: 40rem;
   }
 }
 
-@media (min-width: 960px) {
-  .wl-hero {
-    min-height: min(100dvh, 52rem);
-    padding-bottom: clamp(2rem, 4vw, 3.25rem);
-  }
-
-  .wl-hero__inner {
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    gap: clamp(2rem, 4vw, 3.5rem);
-    align-items: center;
-  }
-
-  .wl-hero__copy {
-    max-width: none;
-  }
-
-  .wl-hero__title {
-    max-width: 22ch;
-  }
-
-  .wl-hero__body {
-    max-width: 30rem;
-  }
-
-  .wl-hero__visual {
-    max-width: none;
-    margin-inline: 0;
-  }
-
+@media (max-width: 639px) {
   .wl-hero__actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.85rem 1.25rem;
+    flex-direction: column;
+    align-items: stretch;
   }
 
-  .wl-hero__primary-group {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.55rem 0.9rem;
+  .wl-hero__cta {
+    width: 100%;
   }
 
-  .wl-hero__micro {
-    max-width: none;
-    white-space: nowrap;
-  }
-}
-
-@media (max-width: 959px) {
-  .wl-hero {
-    min-height: auto;
-    align-items: flex-start;
-  }
-
-  .wl-hero__visual {
-    max-width: 22rem;
+  .wl-hero__secondary {
+    justify-content: center;
   }
 }
 </style>

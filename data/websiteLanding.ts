@@ -1,35 +1,13 @@
 import { projectDetailPath } from "~/data/navigation";
 import { projects } from "~/data/projects";
 
-export type WebsiteLandingMedia =
-  | {
-      kind: "image";
-      src: string;
-      alt: string;
-      width: number;
-      height: number;
-    }
-  | {
-      kind: "placeholder";
-      badge: string;
-      title: string;
-      description: string;
-      formatLabel: string;
-      animationHint: string;
-      mobileDescription?: string;
-    };
-
-export type WebsiteLandingProject = {
-  id: string;
-  routeSlug: string;
-  title: string;
-  positioning: string;
-  situation: string;
-  description: string;
-  features: string[];
-  media: WebsiteLandingMedia;
-  caseStudyPath: string;
-  mediaSide: "left" | "right";
+export type ResponsiveImage = {
+  src: string;
+  srcset: string;
+  sizes: string;
+  alt: string;
+  width: number;
+  height: number;
 };
 
 export type LandingTestimonial = {
@@ -59,105 +37,310 @@ function projectBySlug(slug: string) {
   return project;
 }
 
-const cantus = projectBySlug("cantus-halle");
 const lsAktivstall = projectBySlug("ls-aktivstall");
 const stallzentrale = projectBySlug("stallzentrale");
+const cantus = projectBySlug("cantus-halle");
+const hardware = projectBySlug("hardware-management");
 
-/**
- * Website-landing showcase only. Does not alter the global portfolio list.
- * Allowed here: commercial website / shop / SaaS web presence projects.
- */
-export const websiteLandingProjects: WebsiteLandingProject[] = [
-  {
-    id: cantus.slug,
-    routeSlug: cantus.routeSlug,
-    title: cantus.content.title,
-    positioning: "Website & Shopify-Shop",
-    situation: cantus.content.situation,
-    description:
-      "Ein zusammenhängender Webauftritt mit Unternehmenswebsite und Shopify-Shop für individuell gefertigte Produkte aus dem Pferdebereich.",
-    features: [
-      "Unternehmenswebsite",
-      "Shopify-Shop",
-      "Produktdarstellung",
-      "Mobile Optimierung",
-      "Einheitlicher visueller Auftritt",
-    ],
-    media: {
-      kind: "placeholder",
-      badge: "TEMPORÄRER PROJEKT-ASSET-PLATZHALTER",
-      title: "Cantus-Halle Website und Shopify-Shop",
-      description:
-        "Hier später eine kombinierte Darstellung aus Startseite und Shop einsetzen. Hauptansicht als Desktop-Browser-Mockup, ergänzt durch eine kleinere mobile Produktansicht.",
-      formatLabel: "Desktop ungefähr 16:10, mobil responsiv",
-      animationHint:
-        "Beim Scrollen erscheint zuerst die große Website-Ansicht, danach leicht zeitversetzt die kleinere Shop- oder Mobile-Ansicht.",
-      mobileDescription:
-        "Desktop: großes Browser-Mockup mit Shop-Ergänzung. Mobil: eine klare Hauptansicht, optional ein kleines Zweitbild darunter.",
-    },
-    caseStudyPath: projectDetailPath(cantus.routeSlug),
-    mediaSide: "left",
+/* ------------------------------------------------------------------ */
+/* Hero: real, released client work (LS Aktivstall is live).            */
+/* ------------------------------------------------------------------ */
+
+export const websiteLandingHeroMedia = {
+  desktop: {
+    src: "/images/previews/ls-aktivstall-hero.webp",
+    srcset:
+      "/images/previews/ls-aktivstall-hero-960.webp 960w, /images/previews/ls-aktivstall-hero.webp 1440w",
+    sizes: "(min-width: 1120px) 44vw, (min-width: 768px) 40rem, 92vw",
+    alt: "Startseite der Website von LS Aktivstall auf dem Desktop: Luftaufnahme der Anlage, Navigation und Platzanfrage",
+    width: 1440,
+    height: 900,
   },
-  {
-    id: lsAktivstall.slug,
-    routeSlug: lsAktivstall.routeSlug,
-    title: lsAktivstall.content.title,
-    positioning: "Unternehmenswebsite",
-    situation: lsAktivstall.content.situation,
-    description:
-      "Ein klar strukturierter Webauftritt für einen Aktivstall, der Haltungskonzept, Anlage und Leistungen verständlich präsentiert und Interessenten zur Platzanfrage führt.",
-    features: [
-      "Responsive Unternehmenswebsite",
-      "Klare Informationsstruktur",
-      "Großflächige Bildsprache",
-      "Kontakt und Platzanfrage",
-      "Mobil optimierte Bedienung",
-    ],
-    media: {
-      kind: "image",
-      src: lsAktivstall.images[0]?.src || lsAktivstall.previewImage!.src,
-      alt:
-        lsAktivstall.images[0]?.alt ||
-        lsAktivstall.previewImage!.alt ||
-        "LS Aktivstall Unternehmenswebsite",
-      width: lsAktivstall.images[0]?.width || lsAktivstall.previewImage!.width,
-      height:
-        lsAktivstall.images[0]?.height || lsAktivstall.previewImage!.height,
-    },
-    caseStudyPath: projectDetailPath(lsAktivstall.routeSlug),
-    mediaSide: "right",
+  mobile: {
+    src: "/images/previews/ls-aktivstall-mobile-390.webp",
+    srcset:
+      "/images/previews/ls-aktivstall-mobile-390.webp 390w, /images/previews/ls-aktivstall-mobile.webp 780w",
+    sizes: "(min-width: 768px) 10.5rem, 24vw",
+    alt: "Dieselbe Website von LS Aktivstall auf dem Smartphone mit gut lesbarer Überschrift und Button zur Platzanfrage",
+    width: 390,
+    height: 844,
   },
+  caption: "LS Aktivstall, Stemwede: von mir umgesetzte Website, live auf Desktop und Smartphone.",
+} as const satisfies {
+  desktop: ResponsiveImage;
+  mobile: ResponsiveImage;
+  caption: string;
+};
+
+/* ------------------------------------------------------------------ */
+/* Lead reference: LS Aktivstall                                       */
+/* ------------------------------------------------------------------ */
+
+export const websiteLandingReference = {
+  id: lsAktivstall.slug,
+  title: lsAktivstall.content.title,
+  subtitle: "Website für einen Aktivstall in Stemwede",
+  statusLabel: lsAktivstall.content.statusLabel,
+  externalUrl: lsAktivstall.externalUrl || "https://www.ls-aktivstall.de/",
+  externalLabel: "ls-aktivstall.de",
+  caseStudyPath: projectDetailPath(lsAktivstall.routeSlug),
+  steps: [
+    {
+      id: "situation",
+      title: "Ausgangslage",
+      text: lsAktivstall.content.situation,
+    },
+    {
+      id: "contribution",
+      title: "Mein Beitrag",
+      text: "Seitenstruktur und Inhalte zu Haltung, Anlage und Leistungen geordnet, die Gestaltung mit großen Hofbildern entwickelt, die Website technisch umgesetzt und bis zum Livegang eingerichtet.",
+    },
+    {
+      id: "result",
+      title: "Umgesetzte Lösung",
+      text: "Eine live geschaltete Website, auf der Interessenten Haltungskonzept, Anlage und Leistungen an einem Ort finden und gezielt zur Platzanfrage geführt werden, am Desktop wie am Smartphone.",
+    },
+  ],
+  transferTitle: "Ihr Betrieb hat nichts mit Pferden zu tun?",
+  transferText:
+    "Die Aufgabe ist fast immer dieselbe: Besucher wollen in wenigen Sekunden verstehen, was Sie anbieten, ob es zu ihnen passt und wie sie Sie erreichen. Ob Kanzlei, Studio, Praxis oder Handwerksbetrieb: Struktur, Gestaltung und Kontaktweg plane ich für Ihr Angebot neu, statt eine Vorlage zu füllen.",
+} as const;
+
+export const websiteLandingMoreWork = [
   {
     id: stallzentrale.slug,
-    routeSlug: stallzentrale.routeSlug,
     title: stallzentrale.content.title,
-    positioning: "Website & digitale Plattform",
-    situation: stallzentrale.content.situation,
     description:
-      "Ein digitaler Webauftritt für eine Plattform, die wiederkehrende Abläufe in Aktiv-, Offen- und Pensionsställen zentral organisiert.",
-    features: [
-      "Marketingwebsite",
-      "Responsive Produktdarstellung",
-      "Klare Erklärung der Plattform",
-      "Buchungen und Verwaltung",
-      "Dashboard- und Prozessdarstellung",
+      "Website und eigene Software für Aktiv-, Offen- und Pensionsställe.",
+    status: stallzentrale.content.statusLabel,
+    path: projectDetailPath(stallzentrale.routeSlug),
+  },
+  {
+    id: cantus.slug,
+    title: cantus.content.title,
+    description: "Website und Shopify-Shop für einen Aktivlaufstall mit Produktmarke.",
+    status: cantus.content.statusLabel,
+    path: projectDetailPath(cantus.routeSlug),
+  },
+] as const;
+
+/* ------------------------------------------------------------------ */
+/* Scope and costs                                                     */
+/* ------------------------------------------------------------------ */
+
+export const websiteLandingDeliverables = [
+  {
+    id: "structure",
+    title: "Struktur und Inhalte",
+    text: "Wir legen fest, welche Seiten es braucht und in welcher Reihenfolge Besucher Ihr Angebot verstehen. Vorhandene Texte und Bilder ordne ich ein, Lücken benenne ich früh.",
+  },
+  {
+    id: "design",
+    title: "Eigenes Erscheinungsbild",
+    text: "Eine Gestaltung, die zu Ihrem Betrieb, Ihrem Logo und Ihren Farben passt, statt einer austauschbaren Vorlage.",
+  },
+  {
+    id: "mobile",
+    title: "Mobile Umsetzung",
+    text: "Gut lesbar und bedienbar auf Smartphone, Tablet und Desktop, mit Blick auf kurze Ladezeiten.",
+  },
+  {
+    id: "contact",
+    title: "Funktionierender Kontaktweg",
+    text: "Formular, Telefon oder E-Mail, so eingebaut, dass Interessenten Sie ohne Umweg erreichen. Vor dem Livegang wird der Weg getestet.",
+  },
+  {
+    id: "launch",
+    title: "Abgestimmter Livegang",
+    text: "Domain verbinden, Ihre Rechtstexte einbinden, gemeinsam prüfen und veröffentlichen.",
+  },
+] as const;
+
+export const websiteLandingCostGroups = [
+  {
+    id: "drivers",
+    title: "Das bestimmt den Aufwand",
+    items: [
+      "Anzahl und Art der Seiten",
+      "Ob Texte und Bilder schon vorhanden sind",
+      "Funktionen wie Shop, Buchung oder Kundenbereich",
+      "Umfang der Abstimmungsrunden",
     ],
-    media: {
-      kind: "image",
-      // Optimized hero crop for this landing preview only.
-      // Full-page PNG remains for case-study / scrolling previews elsewhere.
-      src: "/images/previews/stallzentrale-landing-preview.webp",
-      alt:
-        stallzentrale.images[0]?.alt ||
-        stallzentrale.previewImage!.alt ||
-        "Stallzentrale Marketingwebsite",
-      width: 1440,
-      height: 900,
+  },
+  {
+    id: "extras",
+    title: "Kann zusätzlich vereinbart werden",
+    items: [
+      "Texte schreiben oder überarbeiten",
+      "Bildauswahl und Bildbearbeitung",
+      "Shopify-Shop oder Buchungsfunktion",
+      "Suchmaschinenoptimierung, Mehrsprachigkeit",
+    ],
+  },
+  {
+    id: "running",
+    title: "Fällt laufend an, separat",
+    items: [
+      "Hosting und Domain",
+      "E-Mail-Postfächer, falls gewünscht",
+      "Pflege und Änderungen, selbst oder beauftragt",
+    ],
+  },
+] as const;
+
+export const websiteLandingCostNote =
+  "Einen Pauschalpreis von der Stange gibt es nicht. Nach dem Erstgespräch erhalten Sie ein schriftliches Angebot mit beschriebenem Leistungsumfang. Laufende Kosten werden vor Projektbeginn separat benannt.";
+
+/* ------------------------------------------------------------------ */
+/* Software as an add-on                                               */
+/* ------------------------------------------------------------------ */
+
+export const websiteLandingSoftware = {
+  possibilities: [
+    "Online-Buchungen und Anfragen nach Ihren Regeln",
+    "Kundenbereich mit eigenem Login",
+    "Interne Verwaltung statt verstreuter Listen",
+    "Übersichten und Dashboards für Ihre Zahlen",
+    "Verbindung vorhandener Systeme",
+  ],
+  references: [
+    {
+      id: stallzentrale.slug,
+      title: stallzentrale.content.title,
+      context: stallzentrale.content.statusLabel,
+      features:
+        "Buchung von Zusatzleistungen, Hofdienste, Gesundheitsstatus, Rollen für Stall und Einsteller, Abrechnung als PDF",
+      path: projectDetailPath(stallzentrale.routeSlug),
     },
-    caseStudyPath: projectDetailPath(stallzentrale.routeSlug),
-    mediaSide: "left",
+    {
+      id: hardware.slug,
+      title: "Hardware Management",
+      context: "Abschlussprojekt meiner Ausbildung",
+      features:
+        "Suche und Filter, Geräteverwaltung, Rollen, Änderungshistorie, Export",
+      path: projectDetailPath(hardware.routeSlug),
+    },
+  ],
+  image: {
+    src: "/images/previews/hardware-manager-search.webp",
+    srcset:
+      "/images/previews/hardware-manager-search-540.webp 540w, /images/previews/hardware-manager-search.webp 810w",
+    sizes: "(min-width: 1024px) 32rem, 92vw",
+    alt: "Hardware Management: Suchmaske mit Filtern für Typ, Modell, Seriennummer und Kostenstelle, darunter die Trefferliste der Geräte",
+    width: 810,
+    height: 1012,
+  } satisfies ResponsiveImage,
+  imageCaption:
+    "Hardware Management: Gerätesuche mit Filtern. Abschlussprojekt meiner Ausbildung zum Fachinformatiker für Anwendungsentwicklung.",
+} as const;
+
+/* ------------------------------------------------------------------ */
+/* About and process                                                   */
+/* ------------------------------------------------------------------ */
+
+export const websiteLandingAboutFacts = [
+  { id: "training", term: "Ausbildung", value: "Fachinformatiker für Anwendungsentwicklung" },
+  { id: "location", term: "Standort", value: "Bad Essen, Abstimmung auch per Telefon und Video" },
+  { id: "focus", term: "Schwerpunkt", value: "Websites, Shopify-Shops und individuelle Software" },
+] as const;
+
+export const websiteLandingProcessSteps = [
+  {
+    id: "request",
+    title: "Anfrage",
+    you: "Sie beschreiben kurz Ihr Vorhaben. Ein fertiges Konzept ist nicht nötig.",
+    me: "Ich melde mich persönlich und wir vereinbaren einen Termin für das Gespräch.",
+  },
+  {
+    id: "call",
+    title: "Gespräch und Empfehlung",
+    you: "Sie erzählen von Ihrem Betrieb, Ihren Kunden und vorhandenen Inhalten.",
+    me: "Ich sage Ihnen ehrlich, welcher Umfang sinnvoll ist und was Sie weglassen können.",
+  },
+  {
+    id: "offer",
+    title: "Abgestimmtes Angebot",
+    you: "Sie entscheiden in Ruhe. Das Gespräch verpflichtet zu nichts.",
+    me: "Sie erhalten ein schriftliches Angebot mit Leistungsumfang, Ablauf und Kosten.",
+  },
+  {
+    id: "build",
+    title: "Umsetzung und Übergabe",
+    you: "Sie liefern Inhalte und geben Entwürfe frei.",
+    me: "Ich gestalte und entwickle, stimme Zwischenstände mit Ihnen ab und bringe die Website live.",
+  },
+] as const;
+
+/* ------------------------------------------------------------------ */
+/* FAQ                                                                 */
+/* ------------------------------------------------------------------ */
+
+export type WebsiteLandingFaqItem = {
+  id: string;
+  question: string;
+  answer: string;
+};
+
+export const websiteLandingFaqItems: WebsiteLandingFaqItem[] = [
+  {
+    id: "cost",
+    question: "Was kostet eine Website bei Ihnen?",
+    answer:
+      "Das hängt vor allem von der Zahl der Seiten, den vorhandenen Inhalten und gewünschten Funktionen ab. Einen Pauschalpreis gibt es deshalb nicht. Nach dem Erstgespräch erhalten Sie ein schriftliches Angebot, in dem Leistungsumfang und Preis stehen, bevor irgendetwas beauftragt ist.",
+  },
+  {
+    id: "running-costs",
+    question: "Mit welchen laufenden Kosten muss ich rechnen?",
+    answer:
+      "Üblich sind Hosting und Domain, gegebenenfalls E-Mail-Postfächer. Pflege und Änderungen können Sie selbst übernehmen oder beauftragen. Welche laufenden Posten bei Ihrem Projekt anfallen, wird vor Projektbeginn separat benannt.",
+  },
+  {
+    id: "duration",
+    question: "Wie lange dauert die Umsetzung?",
+    answer:
+      "Das hängt vor allem davon ab, wie schnell Inhalte vorliegen und wie viele Abstimmungsrunden nötig sind. Mit dem Angebot erhalten Sie einen realistischen Ablaufplan.",
+  },
+  {
+    id: "existing",
+    question: "Ich habe schon eine Website oder Domain. Was passiert damit?",
+    answer:
+      "Eine bestehende Domain kann in den meisten Fällen weiterverwendet werden. Vorher prüfen wir Anbieter und Zugänge. Wenn Sie die Adresse Ihrer aktuellen Website in der Anfrage angeben, schaue ich sie mir vor dem Gespräch an.",
+  },
+  {
+    id: "content",
+    question: "Muss ich Texte und Bilder selbst liefern?",
+    answer:
+      "Für den Start reichen die wichtigsten Informationen zu Ihrem Betrieb und Ihrem Angebot. Beim Ordnen und Formulieren helfe ich. Umfangreiche Texterstellung oder neue Fotos werden gesondert vereinbart.",
+  },
+  {
+    id: "editing",
+    question: "Kann ich Inhalte später selbst ändern?",
+    answer:
+      "Das hängt vom gewählten Aufbau ab. Häufig geänderte Inhalte können so vorbereitet werden, dass Sie sie selbst pflegen. Alternativ übernehme ich Änderungen für Sie.",
+  },
+  {
+    id: "remote",
+    question: "Funktioniert die Zusammenarbeit auch aus der Ferne?",
+    answer:
+      "Ja. Gespräche, Abstimmungen und Freigaben laufen per Telefon, Video und E-Mail. Sie müssen dafür nicht nach Bad Essen kommen.",
+  },
+  {
+    id: "features",
+    question: "Kann die Website auch einen Shop, Buchungen oder einen Kundenbereich bekommen?",
+    answer:
+      "Ja. Shopify-Shops und individuelle Funktionen wie Buchungen, Kundenbereiche oder interne Verwaltung setze ich ebenfalls um. Ob das für Sie nötig ist, klären wir im Erstgespräch.",
+  },
+  {
+    id: "consultation",
+    question: "Ist das Erstgespräch kostenlos?",
+    answer:
+      "Ja. Im Gespräch lerne ich Ihr Vorhaben kennen und Sie mich. Es ist kostenlos und unverbindlich. Danach entscheiden Sie, ob Sie ein Angebot möchten.",
   },
 ];
+
+/* ------------------------------------------------------------------ */
+/* Testimonials stay disabled until approvals exist.                   */
+/* ------------------------------------------------------------------ */
 
 export const websiteLandingTestimonials: LandingTestimonial[] = [
   {
@@ -213,144 +396,3 @@ export const websiteLandingTestimonials: LandingTestimonial[] = [
     },
   },
 ];
-
-export const websiteLandingProcessSteps = [
-  {
-    id: "request",
-    tabTitle: "Projektanfrage",
-    title: "Kurze Projektanfrage",
-    description:
-      "Sie beantworten in etwa 60 Sekunden einige kurze Fragen zu Ihrer gewünschten Website, dem aktuellen Stand und Ihrem ungefähren Budget.",
-    note: "Kostenlos und unverbindlich",
-    image: "/images/process/request.png",
-    imageAlt: "Illustration: Schlankes Anfrageformular für eine Website-Projektanfrage",
-  },
-  {
-    id: "call",
-    tabTitle: "Erstgespräch",
-    title: "Persönliches Erstgespräch",
-    description:
-      "Ich melde mich persönlich bei Ihnen. Gemeinsam klären wir Ihre Ziele, die aktuelle Situation und ob ich Sie sinnvoll unterstützen kann.",
-    note: "In der Regel etwa 15 Minuten",
-    image: "/images/process/call.png",
-    imageAlt: "Illustration: Freundliches Erstgespräch per Videocall",
-  },
-  {
-    id: "offer",
-    tabTitle: "Empfehlung & Angebot",
-    title: "Empfehlung und transparentes Angebot",
-    description:
-      "Sie erhalten eine verständliche Empfehlung zu Seitenumfang, Funktionen, Ablauf und Kosten. Danach entscheiden Sie in Ruhe über die Zusammenarbeit.",
-    note: "Keine Verpflichtung durch das Erstgespräch",
-    image: "/images/process/offer.png",
-    imageAlt: "Illustration: Transparentes Angebot mit klarer Checkliste",
-  },
-  {
-    id: "build",
-    tabTitle: "Umsetzung & Livegang",
-    title: "Design, Umsetzung und Livegang",
-    description:
-      "Nach Ihrer Freigabe entwickle ich Struktur und Design, setze die Website technisch um und begleite sie bis zur Veröffentlichung.",
-    note: "Direkte Abstimmung ohne Agenturumwege",
-    image: "/images/process/launch.png",
-    imageAlt: "Illustration: Browserfenster mit Launch-Rakete und Häkchen",
-  },
-] as const;
-
-export const websiteLandingClarityBenefits = [
-  { id: "structure", label: "Klar aufgebaut" },
-  { id: "devices", label: "Für jedes Gerät gedacht" },
-  { id: "goal", label: "Auf Ihr Ziel ausgerichtet" },
-] as const;
-
-export const websiteLandingClarityIllustration = {
-  src: "/images/wireframe-to-clear-interface.png",
-  alt: "Von einer unklaren Website zu einer übersichtlichen digitalen Nutzerführung",
-  width: 1448,
-  height: 1086,
-} as const;
-
-export const websiteLandingConsultationPoints = [
-  {
-    id: "situation",
-    title: "Aktuelle Situation",
-    description:
-      "Wir schauen uns an, ob bereits eine Website vorhanden ist, was daran aktuell nicht funktioniert und wie Ihr Unternehmen online wahrgenommen werden soll.",
-  },
-  {
-    id: "scope",
-    title: "Ziele und benötigter Umfang",
-    description:
-      "Wir klären, welche Inhalte, Seiten und Funktionen tatsächlich sinnvoll sind - ohne unnötige Extras einzuplanen.",
-  },
-  {
-    id: "next",
-    title: "Realistische nächste Schritte",
-    description:
-      "Sie erhalten eine ehrliche Einschätzung zu möglichem Umfang, Ablauf, Zeitrahmen und Budget. Danach können Sie in Ruhe entscheiden.",
-  },
-] as const;
-
-export const websiteLandingTrustNotes = [
-  "Kostenlos und unverbindlich",
-  "Kein vorbereitetes Konzept nötig",
-  "Persönliches Gespräch direkt mit Chris",
-  "Keine automatische Vertragsbindung",
-] as const;
-
-export type WebsiteLandingFaqItem = {
-  id: string;
-  question: string;
-  answer: string;
-};
-
-export const websiteLandingFaqItems: WebsiteLandingFaqItem[] = [
-  {
-    id: "cost",
-    question: "Was kostet eine professionelle Website?",
-    answer:
-      "Die Kosten hängen vom Umfang, den gewünschten Funktionen und den vorhandenen Inhalten ab. Nach dem Erstgespräch erhalten Sie ein transparentes, individuelles Angebot. Zusätzliche oder laufende Kosten werden vor Projektbeginn klar benannt.",
-  },
-  {
-    id: "duration",
-    question: "Wie lange dauert die Erstellung einer Website?",
-    answer:
-      "Eine kleinere Unternehmenswebsite kann in der Regel innerhalb weniger Wochen umgesetzt werden. Der genaue Zeitrahmen hängt unter anderem vom Umfang, der Bereitstellung der Inhalte und den Feedbackrunden ab. Vor dem Projektstart erhalten Sie einen realistischen Ablaufplan.",
-  },
-  {
-    id: "content",
-    question: "Müssen Texte und Bilder bereits fertig sein?",
-    answer:
-      "Nein. Für den Start reichen zunächst die wichtigsten Informationen zu Ihrem Unternehmen, Ihrem Angebot und Ihrer Zielgruppe. Gemeinsam klären wir, welche Inhalte bereits vorhanden sind und welche Texte, Bilder oder Grafiken noch benötigt werden.",
-  },
-  {
-    id: "domain",
-    question: "Kann meine bestehende Domain weiterverwendet werden?",
-    answer:
-      "In den meisten Fällen ja. Vor der Umsetzung werden der aktuelle Anbieter, die vorhandenen Zugänge und die technische Ausgangslage geprüft. Anschließend kann die neue Website mit der bestehenden Domain verbunden werden.",
-  },
-  {
-    id: "editing",
-    question: "Kann ich Inhalte später selbst bearbeiten?",
-    answer:
-      "Das hängt vom gewählten System und dem gewünschten Aufbau ab. Häufig benötigte Inhalte können auf Wunsch so vorbereitet werden, dass sie später selbst gepflegt werden können. Alternativ können zukünftige Änderungen auch übernommen werden.",
-  },
-  {
-    id: "shops",
-    question: "Erstellen Sie auch Onlineshops?",
-    answer:
-      "Ja. Neben Unternehmenswebsites können auch Shopify-Shops geplant und umgesetzt werden. Im Erstgespräch klären wir, welche Produkte, Zahlungsarten, Versandregeln und weiteren Funktionen benötigt werden.",
-  },
-  {
-    id: "consultation",
-    question: "Ist das Erstgespräch kostenlos und unverbindlich?",
-    answer:
-      "Ja. Im ersten Gespräch geht es darum, Ihr Vorhaben, Ihre Ziele und die wichtigsten Anforderungen kennenzulernen. Das Gespräch ist kostenlos und unverbindlich. Danach entscheiden Sie in Ruhe, ob Sie ein Angebot erhalten möchten.",
-  },
-];
-
-export const websiteLandingFinalCtaTrustPoints = [
-  "Direkter persönlicher Kontakt",
-  "Keine fertige Projektbeschreibung nötig",
-  "Transparente nächste Schritte",
-] as const;

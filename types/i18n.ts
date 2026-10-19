@@ -206,6 +206,7 @@ export type ContactSection = {
   submittingLabel: string;
   successMessage: string;
   errorMessage: string;
+  networkErrorMessage: string;
   notConfiguredMessage: string;
   rateLimitedMessage: string;
   turnstileFailedMessage: string;
@@ -227,21 +228,30 @@ export type FunnelOptionCopy = {
 
 export type FunnelSection = {
   pageTitle: string;
+  pageTitleWebsite: string;
+  pageTitleSoftware: string;
   pageIntro: string;
   progressLabel: string;
   stepOf: string;
   nextLabel: string;
   backLabel: string;
   submitLabel: string;
+  submitNote: string;
   needTitle: string;
   needHint: string;
+  needSummaryLabel: string;
+  needChangeLabel: string;
+  needDoneLabel: string;
   needs: Record<string, FunnelOptionCopy>;
   budgetTitle: string;
+  budgetHint: string;
   budgets: Record<string, FunnelOptionCopy>;
+  budgetNotProvided: string;
   detailsTitle: string;
   messageOptionalLabel: string;
+  messagePlaceholder: string;
   validationNeedRequired: string;
-  validationBudgetRequired: string;
+  errorEmailFallback: string;
 };
 
 export type SeoSection = {

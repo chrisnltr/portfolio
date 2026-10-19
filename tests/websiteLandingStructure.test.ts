@@ -1,279 +1,217 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  websiteLandingClarityBenefits,
-  websiteLandingClarityIllustration,
-  websiteLandingConsultationPoints,
+  websiteLandingAboutFacts,
+  websiteLandingCostGroups,
+  websiteLandingDeliverables,
   websiteLandingFaqItems,
+  websiteLandingHeroMedia,
+  websiteLandingMoreWork,
   websiteLandingProcessSteps,
-  websiteLandingProjects,
+  websiteLandingReference,
+  websiteLandingSoftware,
   websiteLandingTestimonials,
 } from "~/data/websiteLanding";
 import { contactPath } from "~/data/navigation";
+import { projects } from "~/data/projects";
 
-const landingPageSource = readFileSync(
-  resolve("pages/website-erstellen-lassen.vue"),
-  "utf8",
-);
-const faqSource = readFileSync(
-  resolve("components/landing/WebsiteFaqSection.vue"),
-  "utf8",
-);
-const finalCtaSource = readFileSync(
-  resolve("components/landing/WebsiteFinalCta.vue"),
-  "utf8",
-);
-const processSource = readFileSync(
-  resolve("components/landing/WebsiteProcessSection.vue"),
-  "utf8",
-);
-const problemScopeSource = readFileSync(
-  resolve("components/landing/WebsiteProblemScopeSection.vue"),
-  "utf8",
-);
-const homeSource = readFileSync(resolve("pages/index.vue"), "utf8");
+const read = (path: string) => readFileSync(resolve(path), "utf8");
+
+const landingPageSource = read("pages/website-erstellen-lassen.vue");
+const heroSource = read("components/landing/WebsiteLandingHero.vue");
+const referenceSource = read("components/landing/WebsiteProjectsSection.vue");
+const scopeSource = read("components/landing/WebsiteProblemScopeSection.vue");
+const softwareSource = read("components/landing/WebsiteSoftwareSection.vue");
+const processSource = read("components/landing/WebsiteProcessSection.vue");
+const faqSource = read("components/landing/WebsiteFaqSection.vue");
+const finalCtaSource = read("components/landing/WebsiteFinalCta.vue");
+const mainHeader = read("components/layout/MainHeader.vue");
+const homeSource = read("pages/index.vue");
+
+const PRIMARY_CTA = "Kostenloses Erstgespräch anfragen";
 
 describe("website landing structure", () => {
-  it("exposes anchor id website-projekte on the projects section component", () => {
-    const source = readFileSync(
-      resolve("components/landing/WebsiteProjectsSection.vue"),
-      "utf8",
-    );
-    expect(source).toContain('id="website-projekte"');
+  it("orders sections: hero → reference → scope → software → about/process → FAQ → final", () => {
+    const order = [
+      "<WebsiteLandingHero",
+      "<WebsiteProjectsSection",
+      "<WebsiteProblemScopeSection",
+      "<WebsiteSoftwareSection",
+      "<WebsiteProcessSection",
+      "<WebsiteFaqSection",
+      "<WebsiteFinalCta",
+      "<MainFooter",
+    ].map((tag) => landingPageSource.indexOf(tag));
+    expect(order.every((index) => index > -1)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
-  it("links primary CTAs to kontakt with website preselection", () => {
-    const hero = readFileSync(
-      resolve("components/landing/WebsiteLandingHero.vue"),
-      "utf8",
-    );
-    const consult = readFileSync(
-      resolve("components/landing/FirstConsultationSection.vue"),
-      "utf8",
-    );
-    const mainHeader = readFileSync(
-      resolve("components/layout/MainHeader.vue"),
-      "utf8",
-    );
+  it("keeps the established anchors for ads sitelinks and in-page navigation", () => {
+    expect(referenceSource).toContain('id="website-projekte"');
+    expect(scopeSource).toContain('id="leistungen"');
+    expect(softwareSource).toContain('id="software"');
+    expect(processSource).toContain('id="ablauf"');
+    expect(faqSource).toContain('id="faq"');
+  });
 
-    for (const source of [hero, consult, finalCtaSource]) {
+  it("uses one primary CTA label linking to the website-preselected funnel", () => {
+    for (const source of [heroSource, referenceSource, scopeSource, finalCtaSource]) {
       expect(source).toContain("useWebsiteContactLink");
       expect(source).toContain("contactTo");
+      expect(source).toContain(PRIMARY_CTA);
     }
-
-    expect(landingPageSource).toContain("MainHeader");
-    expect(mainHeader).toContain("websiteContactQuery");
-    expect(mainHeader).toContain("isWebsiteLandingPage");
     expect(contactPath).toBe("/kontakt");
-
-    const contactLink = readFileSync(
-      resolve("composables/useWebsiteContactLink.ts"),
-      "utf8",
-    );
-    const attribution = readFileSync(
-      resolve("utils/marketingAttribution.ts"),
-      "utf8",
-    );
-    expect(contactLink).toContain("websiteContactQuery");
-    expect(attribution).toContain('projekt: "website"');
+    expect(read("utils/marketingAttribution.ts")).toContain('projekt: "website"');
   });
 
-  it("defines four process steps with tab titles for navigation", () => {
-    expect(websiteLandingProcessSteps).toHaveLength(4);
+  it("tracks every landing CTA with a distinct placement", () => {
+    expect(heroSource).toContain('trackWebsiteCta(track, "hero")');
+    expect(referenceSource).toContain('trackWebsiteCta(track, "projects")');
+    expect(scopeSource).toContain('trackWebsiteCta(track, "pricing")');
+    expect(softwareSource).toContain('trackWebsiteCta(track, "software", "software")');
+    expect(finalCtaSource).toContain('trackWebsiteCta(track, "final")');
+    expect(mainHeader).toContain('trackWebsiteCta(track, "header")');
+  });
+
+  it("routes the software add-on to the funnel with software preselected", () => {
+    expect(softwareSource).toContain("softwareContactTo");
+    expect(read("utils/marketingAttribution.ts")).toContain('projekt: "software"');
+  });
+
+  it("shows real released work in the hero, no illustration placeholder", () => {
+    expect(heroSource).toContain("websiteLandingHeroMedia");
+    expect(heroSource).not.toContain("WebsiteHeroVisual");
+    expect(heroSource).toContain('fetchpriority="high"');
+    for (const image of [websiteLandingHeroMedia.desktop, websiteLandingHeroMedia.mobile]) {
+      expect(existsSync(resolve("public", image.src.slice(1)))).toBe(true);
+      expect(image.width).toBeGreaterThan(0);
+      expect(image.height).toBeGreaterThan(0);
+      expect(image.alt.length).toBeGreaterThan(20);
+    }
+    const ls = projects.find((project) => project.slug === "ls-aktivstall");
+    expect(ls?.status).toBe("live");
+  });
+
+  it("leads with the live LS Aktivstall reference as situation → contribution → result", () => {
+    expect(websiteLandingReference.id).toBe("ls-aktivstall");
+    expect(websiteLandingReference.steps.map((step) => step.id)).toEqual([
+      "situation",
+      "contribution",
+      "result",
+    ]);
+  });
+
+  it("labels further work with its real project status (no placeholder media)", () => {
+    for (const item of websiteLandingMoreWork) {
+      const project = projects.find((entry) => entry.slug === item.id);
+      expect(item.status).toBe(project?.content.statusLabel);
+    }
+    expect(referenceSource).not.toContain("placeholder");
+    expect(referenceSource).not.toContain("In Entwicklung");
+  });
+
+  it("describes Hardware Management as training project, not as client reference", () => {
+    const hardware = websiteLandingSoftware.references.find(
+      (item) => item.id === "hardware-management",
+    );
+    expect(hardware?.context).toContain("Abschlussprojekt");
+    const stall = websiteLandingSoftware.references.find(
+      (item) => item.id === "stallzentrale",
+    );
+    expect(stall?.context).toBe("Pilotbetrieb");
+    expect(existsSync(resolve("public", websiteLandingSoftware.image.src.slice(1)))).toBe(true);
+  });
+
+  it("separates scope, extras and running costs without publishing prices", () => {
+    expect(websiteLandingDeliverables).toHaveLength(5);
+    expect(websiteLandingCostGroups.map((group) => group.id)).toEqual([
+      "drivers",
+      "extras",
+      "running",
+    ]);
+    const allText = JSON.stringify([websiteLandingCostGroups, websiteLandingFaqItems]);
+    expect(allText).not.toMatch(/\d\s?€|\bEUR\b|ab \d/);
+  });
+
+  it("shows the process as four visible steps (no tabs, no autoplay)", () => {
     expect(websiteLandingProcessSteps.map((step) => step.id)).toEqual([
       "request",
       "call",
       "offer",
       "build",
     ]);
-    expect(websiteLandingProcessSteps.map((step) => step.tabTitle)).toEqual([
-      "Projektanfrage",
-      "Erstgespräch",
-      "Empfehlung & Angebot",
-      "Umsetzung & Livegang",
-    ]);
+    for (const step of websiteLandingProcessSteps) {
+      expect(step.you.length).toBeGreaterThan(10);
+      expect(step.me.length).toBeGreaterThan(10);
+    }
+    expect(processSource).not.toContain('role="tablist"');
+    expect(processSource).not.toContain("setInterval");
+    expect(websiteLandingAboutFacts.map((fact) => fact.id)).toContain("training");
   });
 
-  it("marks draft testimonials and limits landing projects to website showcase", () => {
-    expect(websiteLandingTestimonials.every((item) => item.isDraft)).toBe(true);
-    expect(websiteLandingProjects.map((p) => p.routeSlug)).toEqual([
-      "cantus-halle",
-      "ls-aktivstall",
-      "stallzentrale",
-    ]);
-  });
-
-  it("uses an optimized Stallzentrale landing preview instead of the full-page PNG", () => {
-    const stallzentrale = websiteLandingProjects.find(
-      (project) => project.id === "stallzentrale",
-    );
-    expect(stallzentrale?.media.kind).toBe("image");
-    if (stallzentrale?.media.kind !== "image") return;
-    expect(stallzentrale.media.src).toBe(
-      "/images/previews/stallzentrale-landing-preview.webp",
-    );
-    expect(stallzentrale.media.width).toBe(1440);
-    expect(stallzentrale.media.height).toBe(900);
-    expect(stallzentrale.media.src).not.toContain(
-      "portfolio-fullpage-stallzentrale.png",
-    );
-  });
-
-  it("documents consultation talking points", () => {
-    expect(websiteLandingConsultationPoints.length).toBeGreaterThanOrEqual(3);
-  });
-
-  it("embeds FAQ and final CTA after consultation and removes their pink placeholder", () => {
-    expect(landingPageSource).toContain("FirstConsultationSection");
-    expect(landingPageSource).toContain("WebsiteFaqSection");
-    expect(landingPageSource).toContain("WebsiteFinalCta");
-    expect(landingPageSource).not.toContain("FAQ und finale Abschluss-CTA");
-
-    const consultIndex = landingPageSource.indexOf("FirstConsultationSection");
-    const faqIndex = landingPageSource.indexOf("<WebsiteFaqSection");
-    const finalIndex = landingPageSource.indexOf("<WebsiteFinalCta");
-    const footerIndex = landingPageSource.indexOf("<MainFooter");
-
-    expect(consultIndex).toBeGreaterThan(-1);
-    expect(faqIndex).toBeGreaterThan(consultIndex);
-    expect(finalIndex).toBeGreaterThan(faqIndex);
-    expect(footerIndex).toBeGreaterThan(finalIndex);
-  });
-
-  it("embeds problem/scope section before projects and removes its pink placeholder", () => {
-    expect(landingPageSource).toContain("WebsiteProblemScopeSection");
-    expect(landingPageSource).not.toContain(
-      "Problemverständnis und konkreter Leistungsumfang",
-    );
-    expect(landingPageSource).not.toContain("UiVisualPlaceholder");
-
-    const heroIndex = landingPageSource.indexOf("WebsiteLandingHero");
-    const scopeIndex = landingPageSource.indexOf("<WebsiteProblemScopeSection");
-    const projectsIndex = landingPageSource.indexOf("<WebsiteProjectsSection");
-
-    expect(heroIndex).toBeGreaterThan(-1);
-    expect(scopeIndex).toBeGreaterThan(heroIndex);
-    expect(projectsIndex).toBeGreaterThan(scopeIndex);
-  });
-
-  it("replaces hero and consultation media placeholders with illustration components", () => {
-    const consult = readFileSync(
-      resolve("components/landing/FirstConsultationSection.vue"),
-      "utf8",
-    );
-    const hero = readFileSync(
-      resolve("components/landing/WebsiteLandingHero.vue"),
-      "utf8",
-    );
-    const heroVisual = readFileSync(
-      resolve("components/landing/WebsiteHeroVisual.vue"),
-      "utf8",
-    );
-    const consultVisual = readFileSync(
-      resolve("components/landing/ConsultationVisual.vue"),
-      "utf8",
-    );
-
-    expect(hero).toContain("WebsiteHeroVisual");
-    expect(hero).not.toContain("TEMPORÄRER HERO-ASSET-PLATZHALTER");
-    expect(hero).not.toContain("UiVisualPlaceholder");
-    expect(consult).toContain("ConsultationVisual");
-    expect(consult).not.toContain("TEMPORÄRER MEDIEN-PLATZHALTER");
-    expect(consult).not.toContain("UiVisualPlaceholder");
-    expect(heroVisual).toContain("/images/website-hero-visual-transparent.png");
-    expect(consultVisual).toContain("/images/erstgespraech-visual-transparent.png");
-  });
-
-  it("provides all planned FAQ questions with unique ids", () => {
-    expect(websiteLandingFaqItems).toHaveLength(7);
-
-    const questions = websiteLandingFaqItems.map((item) => item.question);
-    expect(questions).toEqual([
-      "Was kostet eine professionelle Website?",
-      "Wie lange dauert die Erstellung einer Website?",
-      "Müssen Texte und Bilder bereits fertig sein?",
-      "Kann meine bestehende Domain weiterverwendet werden?",
-      "Kann ich Inhalte später selbst bearbeiten?",
-      "Erstellen Sie auch Onlineshops?",
-      "Ist das Erstgespräch kostenlos und unverbindlich?",
-    ]);
-
+  it("answers the key objections in the FAQ with unique ids", () => {
     const ids = websiteLandingFaqItems.map((item) => item.id);
     expect(new Set(ids).size).toBe(ids.length);
-  });
-
-  it("uses accessible accordion buttons with aria attributes and unique id helpers", () => {
-    expect(faqSource).toContain('type="button"');
+    for (const id of ["cost", "running-costs", "duration", "existing", "content", "editing", "remote", "features"]) {
+      expect(ids).toContain(id);
+    }
     expect(faqSource).toContain(":aria-expanded=");
     expect(faqSource).toContain(":aria-controls=");
-    expect(faqSource).toContain("website-faq-trigger-");
-    expect(faqSource).toContain("website-faq-panel-");
     expect(faqSource).toContain("prefers-reduced-motion");
-    expect(faqSource).toContain("Ihre Frage ist nicht dabei?");
-    expect(faqSource).toContain("Kostenloses Erstgespräch starten");
-    expect(faqSource).toContain("btn-cta");
-    expect(faqSource).toContain("useWebsiteContactLink");
-    expect(faqSource).toContain("contactTo");
   });
 
-  it("points final CTA secondary link to website projects and primary to kontakt funnel", () => {
-    expect(finalCtaSource).toContain("#website-projekte");
-    expect(finalCtaSource).toContain("useWebsiteContactLink");
-    expect(finalCtaSource).toContain("Kostenloses Website-Erstgespräch starten");
-    expect(finalCtaSource).toContain("Website-Projekte ansehen");
-    expect(finalCtaSource).toContain(
-      "Kostenlos · unverbindlich · dauert nur wenige Minuten",
-    );
+  it("does not highlight 'Startseite' on the landing header", () => {
+    expect(mainHeader).toContain("landingNavItems");
+    expect(mainHeader).toContain('v-if="isWebsiteLandingPage"');
+    expect(mainHeader).toContain("websiteContactQuery");
   });
 
-  it("renders clarity two-column section with illustration and short benefits", () => {
-    expect(websiteLandingClarityBenefits).toHaveLength(3);
-    expect(websiteLandingClarityBenefits.map((item) => item.label)).toEqual([
-      "Klar aufgebaut",
-      "Für jedes Gerät gedacht",
-      "Auf Ihr Ziel ausgerichtet",
-    ]);
-    expect(websiteLandingClarityIllustration.src).toBe(
-      "/images/wireframe-to-clear-interface.png",
-    );
-    expect(websiteLandingClarityIllustration.alt).toContain(
-      "unklaren Website zu einer übersichtlichen",
-    );
-
-    expect(problemScopeSource).toContain("Klarheit statt Komplexität");
-    expect(problemScopeSource).toContain("Ihr Angebot. Auf den ersten Blick klar.");
-    expect(problemScopeSource).toContain(
-      "Welche Inhalte und Funktionen dafür sinnvoll sind, klären wir",
-    );
-    expect(problemScopeSource).toContain("websiteLandingClarityIllustration");
-    expect(problemScopeSource).toContain(":src=\"illustration.src\"");
-    expect(problemScopeSource).not.toContain("Ausgangslage");
-    expect(problemScopeSource).not.toContain("Das ändert sich");
-    expect(problemScopeSource).not.toContain("wl-scope__module");
-    expect(problemScopeSource).toContain("prefers-reduced-motion");
+  it("keeps testimonials disabled until approvals exist", () => {
+    expect(websiteLandingTestimonials.every((item) => item.isDraft)).toBe(true);
+    expect(landingPageSource).toMatch(/<!--[\s\S]*<TestimonialsSection \/>[\s\S]*-->/);
   });
 
-  it("implements accessible tabbed process navigation with auto-advance safeguards", () => {
-    expect(processSource).toContain('role="tablist"');
-    expect(processSource).toContain('role="tab"');
-    expect(processSource).toContain(":aria-selected=");
-    expect(processSource).toContain(":aria-controls=");
-    expect(processSource).toContain('role="tabpanel"');
-    expect(processSource).toContain("prefers-reduced-motion");
-    expect(processSource).toContain("visibilitychange");
-    expect(processSource).toContain("websiteLandingProcessSteps");
-    expect(processSource).not.toContain("4 klare Schritte · direkte Zusammenarbeit");
-    expect(websiteLandingProcessSteps[3]?.title).toBe(
-      "Design, Umsetzung und Livegang",
-    );
-  });
-
-  it("does not alter the homepage composition for this step", () => {
+  it("does not alter the homepage composition", () => {
     expect(homeSource).not.toContain("WebsiteFaqSection");
     expect(homeSource).not.toContain("WebsiteFinalCta");
-    expect(homeSource).not.toContain("WebsiteProblemScopeSection");
     expect(homeSource).toContain("HeroSection");
     expect(homeSource).toContain("ServicesSection");
+  });
+});
+
+describe("contact funnel safeguards", () => {
+  const funnel = read("components/contact/ContactFunnel.vue");
+  const api = read("server/api/contact.post.ts");
+
+  it("fires success tracking only after the API call resolved", () => {
+    const fetchIndex = funnel.indexOf('$fetch("/api/contact"');
+    const catchReturn = funnel.indexOf("return;", funnel.indexOf("} catch (err: unknown)"));
+    const successIndex = funnel.indexOf('track("contact_form_submit_success"');
+    expect(fetchIndex).toBeGreaterThan(-1);
+    expect(successIndex).toBeGreaterThan(catchReturn);
+    expect(catchReturn).toBeGreaterThan(fetchIndex);
+  });
+
+  it("guards against double submission synchronously", () => {
+    expect(funnel).toContain("if (loading.value || submitted.value || !turnstileSiteKey.value) return;");
+  });
+
+  it("keeps privacy checkbox, honeypot and Turnstile in the form", () => {
+    expect(funnel).toContain('id="funnel-privacy"');
+    expect(funnel).toContain("honeypotId");
+    expect(funnel).toContain("ContactTurnstileWidget");
+    expect(funnel).toContain("validationPrivacyRequired");
+  });
+
+  it("does not require a budget to contact", () => {
+    expect(funnel).not.toContain("validationBudgetRequired");
+    expect(funnel).toContain("budgetNotProvided");
+  });
+
+  it("limits the local mail test adapter to dev builds", () => {
+    expect(api).toContain("import.meta.dev ? process.env.CONTACT_MAIL_TRANSPORT : undefined");
+    expect(api).toContain("verifyTurnstileToken");
+    expect(api.indexOf("verifyTurnstileToken(\n")).toBeLessThan(api.indexOf("devTransport ==="));
   });
 });

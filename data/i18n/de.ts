@@ -268,8 +268,8 @@ export const de: AppTranslations = {
     },
   },
   thankYou: {
-    title: "Vielen Dank für Ihre Anfrage.",
-    body: "Ich habe Ihre Nachricht erhalten und melde mich persönlich bei Ihnen.",
+    title: "Vielen Dank, Ihre Anfrage ist angekommen.",
+    body: "Ich lese sie persönlich und melde mich per E-Mail oder Telefon, um einen Termin für das Gespräch mit Ihnen abzustimmen. Möchten Sie bis dahin noch etwas ergänzen, schreiben Sie mir einfach an chris.noltemeier@gmail.com.",
     backHome: "Zur Startseite",
     projectsLink: "Ausgewählte Projekte",
   },
@@ -298,9 +298,11 @@ export const de: AppTranslations = {
     successMessage:
       "Vielen Dank für Ihre Nachricht. Ich melde mich so schnell wie möglich.",
     errorMessage:
-      "Beim Senden ist etwas schiefgelaufen. Bitte versuchen Sie es erneut oder nutzen Sie E-Mail.",
+      "Ihre Anfrage konnte nicht gesendet werden. Ihre Eingaben bleiben erhalten. Bitte versuchen Sie es noch einmal.",
+    networkErrorMessage:
+      "Keine Verbindung zum Server. Bitte prüfen Sie Ihre Internetverbindung und senden Sie die Anfrage erneut. Ihre Eingaben bleiben erhalten.",
     notConfiguredMessage:
-      "Das Kontaktformular ist derzeit nicht vollständig konfiguriert. Bitte nutzen Sie E-Mail.",
+      "Das Formular ist gerade nicht erreichbar. Ihre Eingaben bleiben erhalten.",
     rateLimitedMessage:
       "Zu viele Anfragen. Bitte warten Sie kurz und versuchen Sie es erneut.",
     turnstileFailedMessage:
@@ -318,19 +320,27 @@ export const de: AppTranslations = {
     validationPrivacyRequired: "Bitte bestätigen Sie die Datenschutzerklärung.",
   },
   funnel: {
-    pageTitle: "Erstgespräch vereinbaren",
-    pageIntro: "Drei kurze Schritte - dauert etwa 60 Sekunden.",
+    pageTitle: "Erstgespräch anfragen",
+    pageTitleWebsite: "Erstgespräch zu Ihrer Website anfragen",
+    pageTitleSoftware: "Erstgespräch zu Ihrem Software-Projekt anfragen",
+    pageIntro:
+      "Eine kurze Anfrage genügt. Ich melde mich persönlich und wir vereinbaren einen Termin für ein Gespräch von etwa 15 Minuten.",
     progressLabel: "Fortschritt",
-    stepOf: "{current} / {total}",
+    stepOf: "Schritt {current} von {total}",
     nextLabel: "Weiter",
     backLabel: "Zurück",
     submitLabel: "Anfrage senden",
+    submitNote:
+      "Sie buchen damit noch keinen Termin. Ich melde mich per E-Mail oder Telefon, um das Gespräch mit Ihnen abzustimmen.",
     needTitle: "Worum geht es?",
     needHint: "Mehrfachauswahl möglich",
+    needSummaryLabel: "Ihr Vorhaben",
+    needChangeLabel: "Ändern",
+    needDoneLabel: "Fertig",
     needs: {
       website: {
         label: "Website",
-        hint: "Neu oder Redesign",
+        hint: "Neu oder Überarbeitung",
       },
       shop: {
         label: "Shopify / Shop",
@@ -338,14 +348,15 @@ export const de: AppTranslations = {
       },
       software: {
         label: "Software & Automatisierung",
-        hint: "Individuelle Systeme",
+        hint: "Individuelle Funktionen oder Systeme",
       },
       other: {
         label: "Etwas anderes",
         hint: "Kurz im Gespräch klären",
       },
     },
-    budgetTitle: "Welches Budget schwebt Ihnen vor?",
+    budgetTitle: "Grober Budgetrahmen",
+    budgetHint: "Freiwillig. Wenn Sie es noch nicht wissen, wählen Sie „Noch offen“.",
     budgets: {
       under15: { label: "bis 1.500 €" },
       "15to3": { label: "1.500 - 3.000 €" },
@@ -353,10 +364,13 @@ export const de: AppTranslations = {
       over6: { label: "über 6.000 €" },
       unsure: { label: "Noch offen" },
     },
+    budgetNotProvided: "nicht angegeben",
     detailsTitle: "Wie erreiche ich Sie?",
-    messageOptionalLabel: "Kurznotiz (optional)",
+    messageOptionalLabel: "Worum geht es? (optional)",
+    messagePlaceholder:
+      "Zum Beispiel Ihre Branche, die Adresse Ihrer bisherigen Website oder was die neue Website können soll.",
     validationNeedRequired: "Bitte wählen Sie mindestens eine Option.",
-    validationBudgetRequired: "Bitte wählen Sie eine Option.",
+    errorEmailFallback: "Sie können mir Ihre Anfrage auch direkt schreiben:",
   },
   seo: {
     title: "Chris Leon Noltemeier | Websites, Software und Automatisierung",

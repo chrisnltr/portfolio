@@ -262,6 +262,23 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  // Local test adapter: only in `nuxt dev` (import.meta.dev is false in
+  // production builds). "log" accepts without sending, "fail" simulates a
+  // provider error. Never logs form contents.
+  const devTransport = import.meta.dev ? process.env.CONTACT_MAIL_TRANSPORT : undefined;
+  if (devTransport === "log" || devTransport === "fail") {
+    if (devTransport === "fail") {
+      console.error("[contact] dev transport: simulated provider error");
+      throw createError({ statusCode: 500, statusMessage: "Failed to send email" });
+    }
+    recordRateLimit(ip);
+    const requestId = `dev-${Date.now().toString(36)}`;
+    console.info(
+      `[contact] dev transport: accepted ${formType} (${message.length} chars), requestId ${requestId}`,
+    );
+    return { ok: true, requestId };
+  }
+
   if (!resendApiKey || !toEmail || !fromEmail) {
     console.error(
       "Contact form misconfigured: RESEND_API_KEY, CONTACT_TO_EMAIL or CONTACT_FROM_EMAIL missing",

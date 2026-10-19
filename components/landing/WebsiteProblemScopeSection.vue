@@ -1,228 +1,208 @@
 <template>
   <section
-    id="leistungsumfang"
-    class="wl-scope"
+    id="leistungen"
+    class="wl-section wl-scope"
     aria-labelledby="website-scope-title"
   >
-    <div class="container-page wl-scope__inner">
-      <div class="wl-scope__copy">
-        <p class="wl-scope__eyebrow">Klarheit statt Komplexität</p>
-        <h2 id="website-scope-title" class="wl-scope__title">
-          Ihr Angebot. Auf den ersten Blick klar.
-        </h2>
-        <p class="wl-scope__lead">
-          Besucher verstehen sofort, was Sie anbieten - und finden ohne Umwege
-          zur Anfrage.
-        </p>
+    <div class="container-page">
+      <div class="wl-scope__grid">
+        <header class="wl-scope__head">
+          <h2 id="website-scope-title" class="wl-h2">Was Sie bekommen</h2>
+          <p class="wl-lead">
+            Darauf ist jedes Website-Projekt bei mir ausgerichtet. Was darüber
+            hinaus sinnvoll ist, klären wir im Gespräch.
+          </p>
+        </header>
 
-        <ul class="wl-scope__benefits" aria-label="Vorteile einer klaren Website">
-          <li v-for="benefit in benefits" :key="benefit.id">
-            <span class="wl-scope__dot" aria-hidden="true" />
-            <span>{{ benefit.label }}</span>
-          </li>
-        </ul>
-
-        <p class="wl-scope__note">
-          Welche Inhalte und Funktionen dafür sinnvoll sind, klären wir
-          gemeinsam.
-        </p>
+        <dl class="wl-scope__list">
+          <div v-for="item in deliverables" :key="item.id" class="wl-scope__item">
+            <dt class="wl-scope__term">{{ item.title }}</dt>
+            <dd class="wl-scope__desc">{{ item.text }}</dd>
+          </div>
+        </dl>
       </div>
 
-      <div ref="visualEl" class="wl-scope__visual">
-        <div class="wl-scope__visual-glow" aria-hidden="true" />
-        <img
-          class="wl-scope__image"
-          :src="illustration.src"
-          :alt="illustration.alt"
-          :width="illustration.width"
-          :height="illustration.height"
-          loading="lazy"
-          decoding="async"
-        />
-      </div>
+      <section class="wl-costs" aria-labelledby="website-costs-title">
+        <h3 id="website-costs-title" class="wl-costs__title">
+          Wovon die Kosten abhängen
+        </h3>
+        <div class="wl-costs__cols">
+          <div v-for="group in costGroups" :key="group.id" class="wl-costs__col">
+            <h4 class="wl-costs__col-title">{{ group.title }}</h4>
+            <ul class="wl-costs__items">
+              <li v-for="entry in group.items" :key="entry">{{ entry }}</li>
+            </ul>
+          </div>
+        </div>
+        <div class="wl-costs__foot">
+          <p class="wl-costs__note">{{ costNote }}</p>
+          <NuxtLink :to="contactTo" class="btn-cta wl-costs__cta" @click="onCta">
+            Kostenloses Erstgespräch anfragen
+          </NuxtLink>
+        </div>
+      </section>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from "vue";
+import { useAnalytics } from "~/composables/useAnalytics";
+import { useWebsiteContactLink } from "~/composables/useWebsiteContactLink";
 import {
-  websiteLandingClarityBenefits,
-  websiteLandingClarityIllustration,
+  websiteLandingCostGroups,
+  websiteLandingCostNote,
+  websiteLandingDeliverables,
 } from "~/data/websiteLanding";
+import { trackWebsiteCta } from "~/utils/funnelTracking";
 
-const benefits = websiteLandingClarityBenefits;
-const illustration = websiteLandingClarityIllustration;
-const visualEl = ref<HTMLElement | null>(null);
-let observer: IntersectionObserver | null = null;
+const { track } = useAnalytics();
+const { contactTo } = useWebsiteContactLink();
+const deliverables = websiteLandingDeliverables;
+const costGroups = websiteLandingCostGroups;
+const costNote = websiteLandingCostNote;
 
-onMounted(() => {
-  const node = visualEl.value;
-  if (!node || typeof window === "undefined") return;
-
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (reduced) {
-    node.classList.add("is-visible");
-    return;
-  }
-
-  observer = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        entry.target.classList.add("is-visible");
-        observer?.unobserve(entry.target);
-      }
-    },
-    { threshold: 0.18, rootMargin: "0px 0px -6% 0px" },
-  );
-
-  observer.observe(node);
-});
-
-onBeforeUnmount(() => {
-  observer?.disconnect();
-});
+function onCta() {
+  trackWebsiteCta(track, "pricing");
+}
 </script>
 
 <style scoped>
 .wl-scope {
-  padding-block: clamp(3rem, 6vw, 5rem);
-  background: transparent;
+  background: var(--color-surface);
+  border-block: 1px solid var(--color-border);
 }
 
-.wl-scope__inner {
+.wl-scope__grid {
   display: grid;
-  gap: clamp(1.75rem, 4vw, 3.25rem);
-  align-items: center;
-}
-
-.wl-scope__copy {
-  display: grid;
-  gap: 0.85rem;
-  min-width: 0;
-  max-width: 28rem;
-}
-
-.wl-scope__eyebrow {
-  margin: 0;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-accent);
-}
-
-.wl-scope__title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(1.7rem, 3.5vw, 2.45rem);
-  font-weight: 750;
-  letter-spacing: -0.035em;
-  line-height: 1.12;
-  color: var(--color-text);
-  text-wrap: balance;
-}
-
-.wl-scope__lead {
-  margin: 0;
-  font-size: 1.05rem;
-  line-height: 1.6;
-  color: var(--color-text-muted);
-}
-
-.wl-scope__benefits {
-  display: grid;
-  gap: 0.7rem;
-  margin: 0.35rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.wl-scope__benefits li {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  font-family: var(--font-display);
-  font-size: 0.98rem;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-  line-height: 1.35;
-  color: var(--color-text);
-}
-
-.wl-scope__dot {
-  width: 0.4rem;
-  height: 0.4rem;
-  flex-shrink: 0;
-  border-radius: 999px;
-  background: var(--color-accent);
-}
-
-.wl-scope__note {
-  margin: 0.35rem 0 0;
-  padding-top: 0.95rem;
-  border-top: 1px solid var(--color-border);
-  font-size: 0.92rem;
-  line-height: 1.55;
-  color: var(--color-text-muted);
-}
-
-.wl-scope__visual {
-  position: relative;
-  min-width: 0;
-  opacity: 0;
-  transform: translateY(0.75rem);
-  transition:
-    opacity 0.5s var(--ease-out),
-    transform 0.5s var(--ease-out);
-}
-
-.wl-scope__visual.is-visible {
-  opacity: 1;
-  transform: none;
-}
-
-.wl-scope__visual-glow {
-  position: absolute;
-  inset: 12% 8% 8%;
-  border-radius: 50%;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(47, 102, 255, 0.08) 0%,
-    rgba(232, 238, 246, 0.35) 42%,
-    transparent 72%
-  );
-  pointer-events: none;
-  z-index: 0;
-}
-
-.wl-scope__image {
-  position: relative;
-  z-index: 1;
-  display: block;
-  width: 100%;
-  height: auto;
-  max-width: 100%;
-  object-fit: contain;
+  gap: 2rem;
 }
 
 @media (min-width: 960px) {
-  .wl-scope__inner {
-    grid-template-columns: minmax(0, 0.42fr) minmax(0, 0.58fr);
-    gap: clamp(2rem, 4vw, 3.5rem);
+  .wl-scope__grid {
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: clamp(2.5rem, 5vw, 5rem);
+    align-items: start;
   }
 
-  .wl-scope__copy {
-    max-width: none;
+  .wl-scope__head {
+    position: sticky;
+    top: calc(var(--header-height) + 2rem);
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .wl-scope__visual {
-    opacity: 1;
-    transform: none;
-    transition: none;
+.wl-scope__list {
+  margin: 0;
+  border-top: 1px solid var(--color-border-strong);
+}
+
+.wl-scope__item {
+  display: grid;
+  gap: 0.3rem 2rem;
+  padding: 1.15rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+@media (min-width: 640px) {
+  .wl-scope__item {
+    grid-template-columns: 13rem minmax(0, 1fr);
+  }
+}
+
+.wl-scope__term {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--color-text);
+}
+
+.wl-scope__desc {
+  margin: 0;
+  line-height: 1.65;
+  color: var(--color-text-muted);
+}
+
+.wl-costs {
+  margin-top: clamp(3rem, 6vw, 4.5rem);
+  padding: clamp(1.5rem, 3.5vw, 2.5rem);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+}
+
+.wl-costs__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 2.2vw, 1.6rem);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+
+.wl-costs__cols {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+@media (min-width: 820px) {
+  .wl-costs__cols {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2rem;
+  }
+
+  .wl-costs__col + .wl-costs__col {
+    border-left: 1px solid var(--color-border-strong);
+    padding-left: 2rem;
+  }
+}
+
+.wl-costs__col-title {
+  margin: 0 0 0.6rem;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.wl-costs__items {
+  list-style: disc;
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.4rem;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.wl-costs__items li::marker {
+  color: var(--color-accent);
+}
+
+.wl-costs__foot {
+  display: grid;
+  gap: 1.25rem;
+  align-items: center;
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--color-border-strong);
+}
+
+@media (min-width: 900px) {
+  .wl-costs__foot {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2.5rem;
+  }
+}
+
+.wl-costs__note {
+  margin: 0;
+  max-width: 46rem;
+  line-height: 1.65;
+  color: var(--color-text);
+}
+
+@media (max-width: 639px) {
+  .wl-costs__cta {
+    width: 100%;
   }
 }
 </style>

@@ -6,14 +6,9 @@
   >
     <div class="container-page">
       <header class="wl-faq__intro">
-        <p class="wl-faq__eyebrow">Häufige Fragen</p>
         <h2 id="website-faq-title" class="wl-faq__title">
-          Klare Antworten zu Planung, Ablauf und Zusammenarbeit.
+          Häufige Fragen vor dem Erstgespräch
         </h2>
-        <p class="wl-faq__lead">
-          Die wichtigsten Fragen rund um Website-Projekte - verständlich und
-          ohne Fachchinesisch.
-        </p>
       </header>
 
       <div class="wl-faq__body">
@@ -63,22 +58,6 @@
           </div>
         </div>
 
-        <aside class="wl-faq__contact" aria-labelledby="website-faq-contact-title">
-          <div class="wl-faq__contact-copy">
-            <h3 id="website-faq-contact-title" class="wl-faq__contact-title">
-              Ihre Frage ist nicht dabei?
-            </h3>
-          </div>
-
-          <NuxtLink
-            :to="contactTo"
-            class="btn-cta wl-faq__cta"
-            @click="onContactCta"
-          >
-            <span>Kostenloses Erstgespräch starten</span>
-            <span aria-hidden="true">→</span>
-          </NuxtLink>
-        </aside>
       </div>
     </div>
   </section>
@@ -86,13 +65,7 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
-import { useAnalytics } from "~/composables/useAnalytics";
-import { useWebsiteContactLink } from "~/composables/useWebsiteContactLink";
 import { websiteLandingFaqItems } from "~/data/websiteLanding";
-import { trackWebsiteCta } from "~/utils/funnelTracking";
-
-const { track } = useAnalytics();
-const { contactTo } = useWebsiteContactLink();
 
 const items = websiteLandingFaqItems;
 const openId = ref("");
@@ -107,10 +80,6 @@ function panelId(id: string) {
 
 function toggle(id: string) {
   openId.value = openId.value === id ? "" : id;
-}
-
-function onContactCta() {
-  trackWebsiteCta(track, "unknown");
 }
 </script>
 
@@ -127,14 +96,6 @@ function onContactCta() {
   text-align: center;
 }
 
-.wl-faq__eyebrow {
-  margin: 0 0 0.75rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-accent);
-}
 
 .wl-faq__title {
   margin: 0;
@@ -147,13 +108,6 @@ function onContactCta() {
   text-wrap: balance;
 }
 
-.wl-faq__lead {
-  margin: 0.85rem auto 0;
-  max-width: 36rem;
-  font-size: 1.05rem;
-  line-height: 1.6;
-  color: var(--color-text-muted);
-}
 
 .wl-faq__body {
   max-width: 40rem;
@@ -257,39 +211,6 @@ function onContactCta() {
   color: var(--color-text-muted);
 }
 
-.wl-faq__contact {
-  display: grid;
-  gap: 1rem;
-  margin-top: 1.25rem;
-}
-
-.wl-faq__contact-copy {
-  display: grid;
-  gap: 0.35rem;
-  min-width: 0;
-}
-
-.wl-faq__contact-title {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-  line-height: 1.3;
-  color: var(--color-text);
-}
-
-.wl-faq__cta {
-  justify-self: start;
-}
-
-@media (min-width: 640px) {
-  .wl-faq__contact {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 1.25rem 1.5rem;
-  }
-}
 
 @media (max-width: 767px) {
   .wl-faq__trigger {
@@ -300,11 +221,6 @@ function onContactCta() {
 
   .wl-faq__chevron {
     margin-top: 0.15rem;
-  }
-
-  .wl-faq__cta {
-    justify-self: stretch;
-    width: 100%;
   }
 }
 

@@ -220,3 +220,12 @@ export function websiteContactQuery(
 ): Record<string, string> {
   return mergeAttributionIntoQuery({ projekt: "website" }, source);
 }
+
+/** Contact funnel link for the software add-on (same attribution handling). */
+export function softwareContactQuery(
+  source?:
+    | URLSearchParams
+    | Record<string, string | string[] | undefined | null>,
+): Record<string, string> {
+  return mergeAttributionIntoQuery({ projekt: "software" }, source);
+}

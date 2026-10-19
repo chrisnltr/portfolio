@@ -15,6 +15,3 @@ export const funnelBudgetOptions = [
 
 export type FunnelNeedId = (typeof funnelNeedOptions)[number];
 export type FunnelBudgetId = (typeof funnelBudgetOptions)[number];
-
-/** Need → Budget → Contact */
-export const FUNNEL_TOTAL_STEPS = 3;

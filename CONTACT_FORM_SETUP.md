@@ -116,3 +116,11 @@ npm run dev
 - [ ] Resend domain (or test from) verified; `CONTACT_FROM_EMAIL` valid
 - [ ] Redeployed on Vercel after env changes
 - [ ] Tested successful submit + reply-to works when replying from Gmail
+
+
+## Lokaler Test ohne echten Versand
+
+- Nur in `nuxt dev`: `CONTACT_MAIL_TRANSPORT=log` nimmt Anfragen nach erfolgreicher Turnstile-Prüfung an, ohne Resend aufzurufen (Antwort `{ ok: true, requestId: "dev-…" }`, Log ohne Formularinhalt). `CONTACT_MAIL_TRANSPORT=fail` simuliert einen Provider-Fehler (HTTP 500).
+- Turnstile-Testschlüssel von Cloudflare: Site Key `1x00000000000000000000AA`, Secret `1x0000000000000000000000000000000AA`.
+- Im Production-Build ist der Adapter nicht enthalten (`import.meta.dev`).
+- Ein echter Zustelltest an das Postfach geht nur über die Live-Seite oder eine Vercel-Preview mit echten Variablen und muss manuell (Turnstile) ausgelöst werden.

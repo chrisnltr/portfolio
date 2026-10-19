@@ -9,7 +9,21 @@
           <span class="brand-mark__sigil">{{ messages.nav.brandMark }}</span>
         </NuxtLink>
 
-        <div class="header-desktop">
+        <div v-if="isWebsiteLandingPage" class="header-desktop landing-nav">
+          <a
+            v-for="item in landingNavItems"
+            :key="item.hash"
+            :href="`#${item.hash}`"
+            class="landing-nav__link"
+          >
+            {{ item.label }}
+          </a>
+          <NuxtLink :to="contactTo" class="nav-cta" @click="trackLandingContactNav">
+            Erstgespräch anfragen
+          </NuxtLink>
+        </div>
+
+        <div v-else class="header-desktop">
           <GooeyNav
             :items="gooeyNavItems"
             :active-index="activeGooeyIndex"
@@ -20,6 +34,15 @@
             @navigate="onGooeyNavigate"
           />
         </div>
+
+        <NuxtLink
+          v-if="isWebsiteLandingPage && !mobileMenuOpen"
+          :to="contactTo"
+          class="nav-cta header-quick-cta"
+          @click="trackLandingContactNav"
+        >
+          Anfragen
+        </NuxtLink>
 
         <button
           ref="menuToggleRef"
@@ -55,16 +78,29 @@
         ref="mobileNavRef"
         class="header-mobile"
       >
-        <a
-          v-for="item in navItems"
-          :key="item.id"
-          :href="sectionHref(item.hash)"
-          class="nav-link header-mobile-link"
-          :class="{ 'is-active': activeSection === item.hash }"
-          @click="onMobileSectionNav($event, item.hash)"
-        >
-          {{ item.label }}
-        </a>
+        <template v-if="isWebsiteLandingPage">
+          <a
+            v-for="item in landingNavItems"
+            :key="item.hash"
+            :href="`#${item.hash}`"
+            class="nav-link header-mobile-link"
+            @click="closeMobileMenu()"
+          >
+            {{ item.label }}
+          </a>
+        </template>
+        <template v-else>
+          <a
+            v-for="item in navItems"
+            :key="item.id"
+            :href="sectionHref(item.hash)"
+            class="nav-link header-mobile-link"
+            :class="{ 'is-active': activeSection === item.hash }"
+            @click="onMobileSectionNav($event, item.hash)"
+          >
+            {{ item.label }}
+          </a>
+        </template>
 
         <NuxtLink
           :to="contactTo"
@@ -75,7 +111,7 @@
             closeMobileMenu();
           "
         >
-          {{ messages.nav.contact }}
+          {{ isWebsiteLandingPage ? "Erstgespräch anfragen" : messages.nav.contact }}
         </NuxtLink>
       </div>
     </div>
@@ -135,6 +171,14 @@ const contactTo = computed(() =>
     : contactPath,
 );
 
+/** In-page sections of /website-erstellen-lassen (no "Startseite" highlight there). */
+const landingNavItems = [
+  { hash: "website-projekte", label: "Arbeiten" },
+  { hash: "leistungen", label: "Leistungen & Kosten" },
+  { hash: "ablauf", label: "Ablauf" },
+  { hash: "faq", label: "Fragen" },
+] as const;
+
 const sectionHref = (hash: string) => {
   if (isHomePage.value) return `#${hash}`;
   return `/#${hash}`;
@@ -185,7 +229,7 @@ let contactNavTimer: number | null = null;
 
 function trackLandingContactNav() {
   if (isWebsiteLandingPage.value) {
-    trackWebsiteCta(track, "unknown");
+    trackWebsiteCta(track, "header");
   }
 }
 
@@ -416,6 +460,46 @@ onUnmounted(() => {
   min-width: 0;
 }
 
+.landing-nav {
+  gap: 0.25rem;
+}
+
+.landing-nav__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  font-size: 0.92rem;
+  font-weight: 550;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.landing-nav__link:hover {
+  color: var(--color-text);
+  background: rgba(18, 26, 38, 0.05);
+}
+
+.landing-nav .nav-cta {
+  margin-left: 0.6rem;
+}
+
+.header-quick-cta {
+  margin-left: auto;
+  height: 2.5rem;
+  padding: 0 0.95rem;
+  font-size: 0.88rem;
+}
+
+@media (max-width: 899px) {
+  .landing-nav__link {
+    padding: 0 0.5rem;
+    font-size: 0.88rem;
+  }
+}
+
 .header-menu-btn {
   flex-shrink: 0;
   display: inline-flex;
@@ -452,7 +536,8 @@ onUnmounted(() => {
   }
 
   .header-menu-btn,
-  .header-mobile {
+  .header-mobile,
+  .header-quick-cta {
     display: none !important;
   }
 }

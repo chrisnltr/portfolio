@@ -1,10 +1,10 @@
 <template>
-  <div class="page-shell page-shell--viewport">
+  <div class="page-shell">
     <MainHeader />
     <main class="kontakt" id="main-content">
       <div class="container-page kontakt__inner">
         <header class="kontakt__intro">
-          <h1 class="kontakt__title">{{ messages.funnel.pageTitle }}</h1>
+          <h1 class="kontakt__title">{{ pageTitle }}</h1>
           <p v-if="funnelStep === 1" class="kontakt__body">
             {{ messages.funnel.pageIntro }}
           </p>
@@ -24,10 +24,18 @@ import MainHeader from "~/components/layout/MainHeader.vue";
 import { useI18n } from "~/composables/useI18n";
 import { usePageSeo } from "~/composables/usePageSeo";
 import { contactSeo, DEFAULT_OG_IMAGE, portfolioJsonLd } from "~/data/seo";
+import { funnelProjectTypeFromQuery } from "~/utils/funnelTracking";
 import { resolveSiteOrigin } from "~/utils/siteOrigin";
 
 const { messages } = useI18n();
+const route = useRoute();
 const requestURL = useRequestURL();
+const entryType = funnelProjectTypeFromQuery(route.query.projekt);
+const pageTitle = computed(() => {
+  if (entryType === "website") return messages.value.funnel.pageTitleWebsite;
+  if (entryType === "software") return messages.value.funnel.pageTitleSoftware;
+  return messages.value.funnel.pageTitle;
+});
 const config = useRuntimeConfig();
 const funnelStep = ref(1);
 
@@ -48,12 +56,10 @@ usePageSeo(() => ({
 <style scoped>
 .kontakt {
   flex: 1 1 auto;
-  min-height: 0;
   display: flex;
   flex-direction: column;
-  padding-top: calc(var(--header-height) + 1rem);
-  padding-bottom: 0.85rem;
-  overflow: auto;
+  padding-top: calc(var(--header-height) + 1.25rem);
+  padding-bottom: clamp(2rem, 6vw, 4rem);
   background:
     radial-gradient(ellipse 55% 40% at 80% 0%, rgba(47, 102, 255, 0.09), transparent 58%),
     var(--color-bg);
@@ -62,9 +68,8 @@ usePageSeo(() => ({
 .kontakt__inner {
   display: grid;
   gap: 1rem;
-  max-width: 34rem;
+  max-width: 36rem;
   width: 100%;
-  margin-block: auto;
 }
 
 .kontakt__title {
@@ -84,24 +89,4 @@ usePageSeo(() => ({
   color: var(--color-text-muted);
 }
 
-@media (max-height: 820px) {
-  .kontakt {
-    padding-top: calc(var(--header-height) + 0.65rem);
-    padding-bottom: 0.55rem;
-  }
-
-  .kontakt__inner {
-    gap: 0.75rem;
-    margin-block: 0;
-  }
-
-  .kontakt__title {
-    font-size: clamp(1.4rem, 3vw, 1.7rem);
-  }
-
-  .kontakt__body {
-    margin-top: 0.3rem;
-    font-size: 0.9rem;
-  }
-}
 </style>

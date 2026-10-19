@@ -3,13 +3,13 @@
     <MainHeader />
     <main id="main-content">
       <WebsiteLandingHero />
-      <WebsiteProblemScopeSection />
       <WebsiteProjectsSection />
       <!-- TODO: Kundenstimmen wieder aktivieren, sobald echte Freigaben vorliegen
       <TestimonialsSection />
       -->
+      <WebsiteProblemScopeSection />
+      <WebsiteSoftwareSection />
       <WebsiteProcessSection />
-      <FirstConsultationSection />
       <WebsiteFaqSection />
       <WebsiteFinalCta />
     </main>
@@ -19,7 +19,6 @@
 
 <script setup lang="ts">
 import { watch } from "vue";
-import FirstConsultationSection from "~/components/landing/FirstConsultationSection.vue";
 import MainFooter from "~/components/layout/MainFooter.vue";
 import MainHeader from "~/components/layout/MainHeader.vue";
 // import TestimonialsSection from "~/components/landing/TestimonialsSection.vue";
@@ -29,6 +28,7 @@ import WebsiteLandingHero from "~/components/landing/WebsiteLandingHero.vue";
 import WebsiteProblemScopeSection from "~/components/landing/WebsiteProblemScopeSection.vue";
 import WebsiteProcessSection from "~/components/landing/WebsiteProcessSection.vue";
 import WebsiteProjectsSection from "~/components/landing/WebsiteProjectsSection.vue";
+import WebsiteSoftwareSection from "~/components/landing/WebsiteSoftwareSection.vue";
 import { useAnalytics } from "~/composables/useAnalytics";
 import { useConsent } from "~/composables/useConsent";
 import { usePageSeo } from "~/composables/usePageSeo";

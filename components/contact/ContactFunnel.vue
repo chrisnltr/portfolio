@@ -1,16 +1,20 @@
 <template>
   <div class="funnel">
-    <div class="funnel__progress" :aria-label="messages.funnel.progressLabel">
+    <div
+      v-if="totalSteps > 1"
+      class="funnel__progress"
+      :aria-label="messages.funnel.progressLabel"
+    >
       <div class="funnel__progress-meta">
         <span>{{ stepLabel }}</span>
-        <span>{{ progressPercent }}%</span>
       </div>
       <div
         class="funnel__progress-track"
         role="progressbar"
-        :aria-valuenow="progressPercent"
-        aria-valuemin="0"
-        aria-valuemax="100"
+        :aria-valuenow="step"
+        aria-valuemin="1"
+        :aria-valuemax="totalSteps"
+        :aria-valuetext="stepLabel"
       >
         <div
           class="funnel__progress-fill"
@@ -22,13 +26,13 @@
     <div class="funnel__stage">
       <Transition :name="transitionName" mode="out-in">
         <div
-          :key="step"
+          :key="currentStepName"
           class="funnel__step"
           role="group"
-          :aria-labelledby="`funnel-step-${step}-title`"
+          :aria-labelledby="`funnel-step-${currentStepName}-title`"
         >
-          <template v-if="step === 1">
-            <h2 :id="`funnel-step-${step}-title`" class="funnel__title">
+          <template v-if="currentStepName === 'project'">
+            <h2 :id="`funnel-step-${currentStepName}-title`" class="funnel__title">
               {{ messages.funnel.needTitle }}
             </h2>
             <p class="funnel__hint">{{ messages.funnel.needHint }}</p>
@@ -67,37 +71,98 @@
               </button>
             </div>
             <p v-if="stepError" class="funnel__error" role="alert">{{ stepError }}</p>
-          </template>
 
-          <template v-else-if="step === 2">
-            <h2 :id="`funnel-step-${step}-title`" class="funnel__title">
-              {{ messages.funnel.budgetTitle }}
-            </h2>
-            <div class="funnel__options">
-              <button
-                v-for="id in budgetOptions"
-                :key="id"
-                type="button"
-                class="funnel__option funnel__option--compact"
-                :class="{ 'is-selected': budget === id }"
-                :aria-pressed="budget === id"
-                @click="budget = id"
-              >
-                <span class="funnel__option-radio" aria-hidden="true" />
-                <span class="funnel__option-label">
+            <fieldset class="funnel__budget">
+              <legend class="funnel__label">{{ messages.funnel.budgetTitle }}</legend>
+              <p class="funnel__hint">{{ messages.funnel.budgetHint }}</p>
+              <div class="funnel__chips">
+                <button
+                  v-for="id in budgetOptions"
+                  :key="id"
+                  type="button"
+                  class="funnel__chip"
+                  :class="{ 'is-selected': budget === id }"
+                  :aria-pressed="budget === id"
+                  @click="toggleBudget(id)"
+                >
                   {{ messages.funnel.budgets[id].label }}
-                </span>
-              </button>
-            </div>
-            <p v-if="stepError" class="funnel__error" role="alert">{{ stepError }}</p>
+                </button>
+              </div>
+            </fieldset>
           </template>
 
           <template v-else>
-            <h2 :id="`funnel-step-${step}-title`" class="funnel__title">
+            <div v-if="isPreselected" class="funnel__summary">
+              <div class="funnel__summary-row">
+                <p class="funnel__summary-text">
+                  <span class="funnel__summary-label">
+                    {{ messages.funnel.needSummaryLabel }}:
+                  </span>
+                  {{ selectedNeedLabels || "-" }}
+                </p>
+                <button
+                  type="button"
+                  class="funnel__text-btn"
+                  :aria-expanded="needsEditorOpen"
+                  aria-controls="funnel-needs-editor"
+                  :disabled="loading"
+                  @click="needsEditorOpen = !needsEditorOpen"
+                >
+                  {{ needsEditorOpen ? messages.funnel.needDoneLabel : messages.funnel.needChangeLabel }}
+                </button>
+              </div>
+              <div
+                v-show="needsEditorOpen"
+                id="funnel-needs-editor"
+                class="funnel__chips"
+                role="group"
+                :aria-label="messages.funnel.needTitle"
+              >
+                <button
+                  v-for="id in needOptions"
+                  :key="id"
+                  type="button"
+                  class="funnel__chip"
+                  :class="{ 'is-selected': selectedNeeds.includes(id) }"
+                  :aria-pressed="selectedNeeds.includes(id)"
+                  :disabled="loading"
+                  @click="toggleNeed(id)"
+                >
+                  {{ messages.funnel.needs[id].label }}
+                </button>
+              </div>
+              <p v-if="stepError" class="funnel__error" role="alert">{{ stepError }}</p>
+
+              <fieldset class="funnel__budget">
+                <legend class="funnel__label">{{ messages.funnel.budgetTitle }}</legend>
+                <p class="funnel__hint">{{ messages.funnel.budgetHint }}</p>
+                <div class="funnel__chips">
+                  <button
+                    v-for="id in budgetOptions"
+                    :key="id"
+                    type="button"
+                    class="funnel__chip"
+                    :class="{ 'is-selected': budget === id }"
+                    :aria-pressed="budget === id"
+                    :disabled="loading"
+                    @click="toggleBudget(id)"
+                  >
+                    {{ messages.funnel.budgets[id].label }}
+                  </button>
+                </div>
+              </fieldset>
+            </div>
+
+            <h2 :id="`funnel-step-${currentStepName}-title`" class="funnel__title">
               {{ messages.funnel.detailsTitle }}
             </h2>
 
-            <form class="funnel__form" @submit.prevent="submit" @focusin="onFormStart">
+            <form
+              class="funnel__form"
+              novalidate
+              @submit.prevent="submit"
+              @focusin="onFormStart"
+            >
               <div
                 class="h-px w-px overflow-hidden whitespace-nowrap border-0 p-0"
                 style="clip: rect(0, 0, 0, 0); clip-path: inset(50%); position: absolute"
@@ -113,44 +178,57 @@
                 />
               </div>
 
-              <div class="funnel__field">
-                <label for="funnel-name" class="funnel__label">
-                  {{ messages.contact.nameLabel }}
-                </label>
-                <input
-                  id="funnel-name"
-                  v-model="form.name"
-                  type="text"
-                  required
-                  maxlength="200"
-                  autocomplete="name"
-                  class="funnel__input"
-                  :class="{ 'is-invalid': errors.name }"
-                  :disabled="loading"
-                  :aria-invalid="errors.name ? 'true' : undefined"
-                  @input="clearError('name')"
-                />
-                <p v-if="errors.name" class="funnel__error" role="alert">{{ errors.name }}</p>
-              </div>
+              <div class="funnel__field-row">
+                <div class="funnel__field">
+                  <label for="funnel-name" class="funnel__label">
+                    {{ messages.contact.nameLabel }}
+                  </label>
+                  <input
+                    id="funnel-name"
+                    ref="nameInputRef"
+                    v-model="form.name"
+                    type="text"
+                    required
+                    maxlength="200"
+                    autocomplete="name"
+                    class="funnel__input"
+                    :class="{ 'is-invalid': errors.name }"
+                    :disabled="loading"
+                    :aria-invalid="errors.name ? 'true' : undefined"
+                    :aria-describedby="errors.name ? 'funnel-name-error' : undefined"
+                    @input="clearError('name')"
+                  />
+                  <p v-if="errors.name" id="funnel-name-error" class="funnel__error">
+                    {{ errors.name }}
+                  </p>
+                </div>
 
-              <div class="funnel__field">
-                <label for="funnel-email" class="funnel__label">
-                  {{ messages.contact.emailLabel }}
-                </label>
-                <input
-                  id="funnel-email"
-                  v-model="form.email"
-                  type="email"
-                  required
-                  maxlength="254"
-                  autocomplete="email"
-                  class="funnel__input"
-                  :class="{ 'is-invalid': errors.email }"
-                  :disabled="loading"
-                  :aria-invalid="errors.email ? 'true' : undefined"
-                  @input="clearError('email')"
-                />
-                <p v-if="errors.email" class="funnel__error" role="alert">{{ errors.email }}</p>
+                <div class="funnel__field">
+                  <label for="funnel-email" class="funnel__label">
+                    {{ messages.contact.emailLabel }}
+                  </label>
+                  <input
+                    id="funnel-email"
+                    ref="emailInputRef"
+                    v-model="form.email"
+                    type="email"
+                    inputmode="email"
+                    required
+                    maxlength="254"
+                    autocomplete="email"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    class="funnel__input"
+                    :class="{ 'is-invalid': errors.email }"
+                    :disabled="loading"
+                    :aria-invalid="errors.email ? 'true' : undefined"
+                    :aria-describedby="errors.email ? 'funnel-email-error' : undefined"
+                    @input="clearError('email')"
+                  />
+                  <p v-if="errors.email" id="funnel-email-error" class="funnel__error">
+                    {{ errors.email }}
+                  </p>
+                </div>
               </div>
 
               <div class="funnel__field">
@@ -162,6 +240,7 @@
                   id="funnel-phone"
                   v-model="form.phone"
                   type="tel"
+                  inputmode="tel"
                   maxlength="40"
                   autocomplete="tel"
                   class="funnel__input"
@@ -179,6 +258,7 @@
                   maxlength="2000"
                   rows="3"
                   class="funnel__input funnel__input--area"
+                  :placeholder="messages.funnel.messagePlaceholder"
                   :disabled="loading"
                 />
               </div>
@@ -207,11 +287,13 @@
                 <span class="funnel__checkbox-field">
                   <input
                     id="funnel-privacy"
+                    ref="privacyInputRef"
                     v-model="privacyAccepted"
                     type="checkbox"
                     class="funnel__checkbox"
                     :disabled="loading"
                     :aria-invalid="errors.privacy ? 'true' : undefined"
+                    :aria-describedby="errors.privacy ? 'funnel-privacy-error' : undefined"
                     @change="clearError('privacy')"
                   >
                   <span class="funnel__checkbox-ui" aria-hidden="true">
@@ -233,25 +315,52 @@
                   </NuxtLink>
                 </label>
               </div>
-              <p v-if="errors.privacy" class="funnel__error" role="alert">{{ errors.privacy }}</p>
-              <p v-if="statusMessage" class="funnel__error" role="alert">{{ statusMessage }}</p>
+              <p v-if="errors.privacy" id="funnel-privacy-error" class="funnel__error">
+                {{ errors.privacy }}
+              </p>
+
+              <div
+                v-if="statusMessage"
+                ref="statusRef"
+                class="funnel__status"
+                role="alert"
+                tabindex="-1"
+              >
+                <p class="funnel__status-text">{{ statusMessage }}</p>
+                <p class="funnel__status-text">
+                  {{ messages.funnel.errorEmailFallback }}
+                  <a :href="`mailto:${fallbackEmail}`" class="funnel__privacy-link">{{ fallbackEmail }}</a>
+                </p>
+              </div>
+
+              <div class="funnel__actions">
+                <button
+                  v-if="step > 1"
+                  type="button"
+                  class="funnel__back"
+                  :disabled="loading"
+                  @click="goBack"
+                >
+                  ← {{ messages.funnel.backLabel }}
+                </button>
+                <button
+                  type="submit"
+                  class="btn-cta funnel__next"
+                  :disabled="!canSubmit"
+                  :aria-busy="loading ? 'true' : undefined"
+                >
+                  <span v-if="loading" class="funnel__spinner" aria-hidden="true" />
+                  <span>{{ loading ? messages.contact.submittingLabel : messages.funnel.submitLabel }}</span>
+                </button>
+              </div>
+              <p class="funnel__submit-note">{{ messages.funnel.submitNote }}</p>
             </form>
           </template>
         </div>
       </Transition>
 
-      <div class="funnel__actions">
+      <div v-if="currentStepName === 'project'" class="funnel__actions">
         <button
-          v-if="step > 1"
-          type="button"
-          class="funnel__back"
-          :disabled="loading"
-          @click="goBack"
-        >
-          ← {{ messages.funnel.backLabel }}
-        </button>
-        <button
-          v-if="step < totalSteps"
           type="button"
           class="btn-cta funnel__next"
           @click="goNext"
@@ -259,39 +368,31 @@
           <span>{{ messages.funnel.nextLabel }}</span>
           <span aria-hidden="true">→</span>
         </button>
-        <button
-          v-else
-          type="button"
-          class="btn-cta funnel__next"
-          :disabled="!canSubmit"
-          :aria-disabled="!canSubmit ? 'true' : undefined"
-          @click="submit"
-        >
-          <span v-if="loading" class="funnel__spinner" aria-hidden="true" />
-          <span>{{ loading ? messages.contact.submittingLabel : messages.funnel.submitLabel }}</span>
-        </button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 import { useAnalytics } from "~/composables/useAnalytics";
 import { useConsent } from "~/composables/useConsent";
 import { useI18n } from "~/composables/useI18n";
 import {
-  FUNNEL_TOTAL_STEPS,
   funnelBudgetOptions,
   funnelNeedOptions,
   type FunnelBudgetId,
   type FunnelNeedId,
 } from "~/data/funnel";
+import { profile } from "~/data/profile";
+import type { AnalyticsEventProps, FunnelProjectType } from "~/types/analytics";
 import {
   budgetBandFromId,
   classifyContactSubmitError,
   createAnalyticsOnceTracker,
-  websiteFunnelProps,
+  funnelProjectTypeFromQuery,
+  funnelStepNames,
+  funnelStepProps,
 } from "~/utils/funnelTracking";
 import { readContactSuccessTransactionId } from "~/utils/optionalTracking";
 
@@ -310,64 +411,68 @@ const canSendAnalytics = () =>
   hasStatisticsConsent.value || hasMarketingConsent.value;
 const trackOnce = createAnalyticsOnceTracker(track, canSendAnalytics);
 const isDev = import.meta.dev;
-const conversionFired = ref(false);
+const fallbackEmail = profile.email;
 
 const turnstileSiteKey = computed(
   () => String(runtimeConfig.public.turnstileSiteKey || "").trim(),
 );
 
-const totalSteps = FUNNEL_TOTAL_STEPS;
+/**
+ * Entry type from `?projekt=` (website | software). It is fixed for this mount
+ * so the funnel layout does not jump while someone is filling it in.
+ */
+const entryType = funnelProjectTypeFromQuery(route.query.projekt);
+const isPreselected = entryType !== null;
+const trackingProjectType: FunnelProjectType = entryType ?? "unspecified";
+const stepNames = funnelStepNames(isPreselected);
+const totalSteps = stepNames.length;
+
 const step = ref(1);
 const direction = ref<"forward" | "back">("forward");
 const stepError = ref("");
 const formStarted = ref(false);
 const privacyAccepted = ref(false);
 const loading = ref(false);
+const submitted = ref(false);
 const statusMessage = ref("");
 const turnstileToken = ref("");
 const turnstileRef = ref<{ reset: () => void } | null>(null);
+const needsEditorOpen = ref(false);
 
-const selectedNeeds = ref<FunnelNeedId[]>([]);
+const nameInputRef = ref<HTMLInputElement | null>(null);
+const emailInputRef = ref<HTMLInputElement | null>(null);
+const privacyInputRef = ref<HTMLInputElement | null>(null);
+const statusRef = ref<HTMLElement | null>(null);
+
+const selectedNeeds = ref<FunnelNeedId[]>(entryType ? [entryType] : []);
 const budget = ref<FunnelBudgetId | "">("");
-const projectQueryPrefillDone = ref(false);
 
 const needOptions = funnelNeedOptions;
 const budgetOptions = funnelBudgetOptions;
 
-const isWebsiteFunnel = computed(
-  () => String(route.query.projekt || "").toLowerCase() === "website",
+const currentStepName = computed(() => stepNames[step.value - 1] ?? "details");
+
+const selectedNeedLabels = computed(() =>
+  selectedNeeds.value
+    .map((id) => messages.value.funnel.needs[id]?.label || id)
+    .join(", "),
 );
 
-function applyWebsiteProjectPrefill() {
-  if (projectQueryPrefillDone.value) return;
-  if (!isWebsiteFunnel.value) return;
-
-  projectQueryPrefillDone.value = true;
-  // Only seed an empty selection; never overwrite a user choice.
-  if (selectedNeeds.value.length === 0) {
-    selectedNeeds.value = ["website"];
-  }
+function stepProps(stepNumber: number, extras?: AnalyticsEventProps) {
+  return funnelStepProps(trackingProjectType, stepNames, stepNumber, extras);
 }
 
 function trackFunnelStartAndStepView(stepNumber: number) {
-  if (!isWebsiteFunnel.value) return;
   trackOnce("funnel_start", "contact_funnel_start", {
-    project_type: "website",
+    project_type: trackingProjectType,
+    step_total: totalSteps,
   });
   trackOnce(
     `step_view_${stepNumber}`,
     "contact_funnel_step_view",
-    websiteFunnelProps(stepNumber),
+    stepProps(stepNumber),
   );
 }
-
-watch(
-  () => String(route.query.projekt || "").toLowerCase(),
-  () => {
-    applyWebsiteProjectPrefill();
-  },
-  { immediate: true },
-);
 
 watch(
   [step, hasStatisticsConsent, hasMarketingConsent],
@@ -414,11 +519,9 @@ const transitionName = computed(() =>
   direction.value === "forward" ? "funnel-slide-next" : "funnel-slide-back",
 );
 
+/** Disabled only while sending, after success, or without a spam-protection key. */
 const canSubmit = computed(
-  () =>
-    privacyAccepted.value &&
-    Boolean(turnstileSiteKey.value) &&
-    !loading.value,
+  () => Boolean(turnstileSiteKey.value) && !loading.value && !submitted.value,
 );
 
 watch(turnstileToken, (token) => {
@@ -443,33 +546,32 @@ function toggleNeed(id: FunnelNeedId) {
   selectedNeeds.value = [...selectedNeeds.value, id];
 }
 
-function validateStep(): boolean {
+function toggleBudget(id: FunnelBudgetId) {
+  budget.value = budget.value === id ? "" : id;
+}
+
+function validateNeeds(): boolean {
   stepError.value = "";
-  if (step.value === 1 && selectedNeeds.value.length === 0) {
+  if (selectedNeeds.value.length === 0) {
     stepError.value = messages.value.funnel.validationNeedRequired;
-    return false;
-  }
-  if (step.value === 2 && !budget.value) {
-    stepError.value = messages.value.funnel.validationBudgetRequired;
     return false;
   }
   return true;
 }
 
+function budgetExtras(): AnalyticsEventProps | undefined {
+  const band = budgetBandFromId(budget.value);
+  return band ? { budget_band: band } : undefined;
+}
+
 function goNext() {
-  if (!validateStep()) return;
+  if (!validateNeeds()) return;
   const completedStep = step.value;
-  if (isWebsiteFunnel.value) {
-    const extras =
-      completedStep === 2
-        ? { budget_band: budgetBandFromId(budget.value) }
-        : undefined;
-    trackOnce(
-      `step_complete_${completedStep}`,
-      "contact_funnel_step_complete",
-      websiteFunnelProps(completedStep, extras),
-    );
-  }
+  trackOnce(
+    `step_complete_${completedStep}`,
+    "contact_funnel_step_complete",
+    stepProps(completedStep, budgetExtras()),
+  );
   direction.value = "forward";
   step.value = Math.min(step.value + 1, totalSteps);
 }
@@ -482,8 +584,13 @@ function goBack() {
 
 function onFormStart() {
   if (formStarted.value) return;
+  // Counted only once someone actually focuses a field, never on page view.
+  if (!canSendAnalytics()) return;
   formStarted.value = true;
-  track("contact_form_start", { location: "contact-funnel" });
+  track("contact_form_start", {
+    location: "contact-funnel",
+    project_type: trackingProjectType,
+  });
 }
 
 function resetTurnstile() {
@@ -509,18 +616,28 @@ function validateDetails(): boolean {
   return !errors.name && !errors.email && !errors.turnstile && !errors.privacy;
 }
 
+function focusFirstInvalid() {
+  nextTick(() => {
+    if (stepError.value) {
+      needsEditorOpen.value = true;
+      return;
+    }
+    if (errors.name) nameInputRef.value?.focus();
+    else if (errors.email) emailInputRef.value?.focus();
+    else if (errors.privacy) privacyInputRef.value?.focus();
+  });
+}
+
 function buildMessageBody(): string {
-  const needLabels = selectedNeeds.value
-    .map((id) => messages.value.funnel.needs[id]?.label || id)
-    .join(", ");
   const budgetLabel = budget.value
     ? messages.value.funnel.budgets[budget.value]?.label || budget.value
-    : "";
+    : messages.value.funnel.budgetNotProvided;
 
   const lines = [
     "Erstgespräch-Anfrage",
-    `Bedarf: ${needLabels}`,
+    `Bedarf: ${selectedNeedLabels.value}`,
     `Budget: ${budgetLabel}`,
+    `Einstieg: ${entryType ? `projekt=${entryType}` : "allgemeine Kontaktseite"}`,
   ];
 
   if (form.message.trim()) {
@@ -530,38 +647,49 @@ function buildMessageBody(): string {
   return lines.join("\n");
 }
 
-function messageForStatusCode(statusCode?: number): string {
+function messageForError(statusCode: number | undefined, isNetworkError: boolean): string {
+  if (isNetworkError) return messages.value.contact.networkErrorMessage;
   if (statusCode === 429) return messages.value.contact.rateLimitedMessage;
   if (statusCode === 403) return messages.value.contact.turnstileFailedMessage;
   if (statusCode === 503) return messages.value.contact.notConfiguredMessage;
   return messages.value.contact.errorMessage;
 }
 
+function successProjectType(): FunnelProjectType {
+  if (selectedNeeds.value.includes("website") || selectedNeeds.value.includes("shop")) {
+    return "website";
+  }
+  if (selectedNeeds.value.includes("software")) return "software";
+  return trackingProjectType;
+}
+
 async function submit() {
-  if (loading.value || !canSubmit.value || conversionFired.value) return;
+  // Synchronous guard: a double click or Enter+click cannot start a second request.
+  if (loading.value || submitted.value || !turnstileSiteKey.value) return;
   statusMessage.value = "";
-  if (!validateDetails()) {
-    if (isWebsiteFunnel.value) {
-      track("contact_form_submit_error", {
-        project_type: "website",
-        error_type: classifyContactSubmitError({ phase: "validation" }),
-      });
-    }
+
+  const needsOk = validateNeeds();
+  const detailsOk = validateDetails();
+  if (!needsOk || !detailsOk) {
+    track("contact_form_submit_error", {
+      project_type: trackingProjectType,
+      error_type: classifyContactSubmitError({ phase: "validation" }),
+    });
+    focusFirstInvalid();
     return;
   }
 
-  if (isWebsiteFunnel.value) {
-    trackOnce(
-      `step_complete_${step.value}`,
-      "contact_funnel_step_complete",
-      websiteFunnelProps(step.value),
-    );
-    track("contact_form_submit_attempt", { project_type: "website" });
-  }
-
   loading.value = true;
+  trackOnce(
+    `step_complete_${step.value}`,
+    "contact_funnel_step_complete",
+    stepProps(step.value, isPreselected ? budgetExtras() : undefined),
+  );
+  track("contact_form_submit_attempt", { project_type: trackingProjectType });
+
+  let result: unknown;
   try {
-    const result = await $fetch("/api/contact", {
+    result = await $fetch("/api/contact", {
       method: "POST",
       body: {
         name: form.name.trim(),
@@ -576,21 +704,6 @@ async function submit() {
         formType: "erstgespraech-funnel",
       },
     });
-    // Fire only after the API accepted the inquiry — never on click or failure.
-    // Google Ads conversion is dispatched via track() → trackLeadConversion (marketing consent + configured IDs).
-    if (!conversionFired.value) {
-      conversionFired.value = true;
-      const transactionId = readContactSuccessTransactionId(result);
-      track("contact_form_submit_success", {
-        location: "contact-funnel",
-        service: "erstgespraech",
-        ...(selectedNeeds.value.includes("website") || isWebsiteFunnel.value
-          ? { project_type: "website" }
-          : {}),
-        ...(transactionId ? { transaction_id: transactionId } : {}),
-      });
-    }
-    await router.push("/danke");
   } catch (err: unknown) {
     const fetchError = err as {
       statusCode?: number;
@@ -601,29 +714,42 @@ async function submit() {
     };
     const statusCode =
       fetchError?.statusCode ?? fetchError?.status ?? fetchError?.data?.statusCode;
-    statusMessage.value = messageForStatusCode(statusCode);
     const isNetworkError =
       typeof statusCode !== "number" &&
       (fetchError?.name === "FetchError" ||
         /network|fetch|failed to fetch/i.test(String(fetchError?.message || "")));
-    if (isWebsiteFunnel.value) {
-      track("contact_form_submit_error", {
-        project_type: "website",
-        error_type: classifyContactSubmitError({
-          phase: "api",
-          statusCode,
-          isNetworkError,
-        }),
-      });
-    } else {
-      track("contact_form_submit_error", {
-        location: "contact-funnel",
-        status: String(statusCode || "unknown"),
-      });
-    }
-  } finally {
+    statusMessage.value = messageForError(statusCode, isNetworkError);
+    track("contact_form_submit_error", {
+      project_type: trackingProjectType,
+      error_type: classifyContactSubmitError({
+        phase: "api",
+        statusCode,
+        isNetworkError,
+      }),
+    });
     loading.value = false;
     resetTurnstile();
+    nextTick(() => statusRef.value?.focus());
+    return;
+  }
+
+  // Reached only after the API accepted the inquiry (2xx) — never on click or failure.
+  // Google Ads conversion is dispatched via track() → trackLeadConversion
+  // (marketing consent + configured IDs, deduplicated per transaction_id).
+  submitted.value = true;
+  loading.value = false;
+  const transactionId = readContactSuccessTransactionId(result);
+  track("contact_form_submit_success", {
+    location: "contact-funnel",
+    service: "erstgespraech",
+    project_type: successProjectType(),
+    ...(transactionId ? { transaction_id: transactionId } : {}),
+  });
+  try {
+    await router.push("/danke");
+  } catch {
+    // The inquiry is already sent; never show an error or allow a resend here.
+    window.location.assign("/danke");
   }
 }
 </script>
@@ -1103,5 +1229,149 @@ async function submit() {
   .funnel__actions {
     gap: 0.5rem;
   }
+}
+.funnel__budget {
+  margin: 0.6rem 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.funnel__budget .funnel__label {
+  margin-bottom: 0;
+  padding: 0;
+}
+
+.funnel__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.funnel__chip {
+  appearance: none;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.95rem;
+  border: 1px solid var(--funnel-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 550;
+  cursor: pointer;
+  transition:
+    border-color 0.2s var(--ease-out),
+    background-color 0.2s var(--ease-out);
+}
+
+.funnel__chip:hover:not(:disabled) {
+  border-color: rgba(47, 102, 255, 0.45);
+}
+
+.funnel__chip.is-selected {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.funnel__chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.funnel__chip:focus-visible,
+.funnel__text-btn:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.funnel__summary {
+  margin-bottom: 0.9rem;
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.9rem 1rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.funnel__summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.funnel__summary-text {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--color-text);
+}
+
+.funnel__summary-label {
+  font-weight: 650;
+}
+
+.funnel__text-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  flex-shrink: 0;
+}
+
+.funnel__field-row {
+  display: grid;
+  gap: 0.95rem;
+}
+
+@media (min-width: 560px) {
+  .funnel__field-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.funnel__input::placeholder {
+  color: var(--funnel-subtle);
+  opacity: 1;
+}
+
+.funnel__status {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  background: #fef2f2;
+}
+
+.funnel__status:focus {
+  outline: 2px solid rgba(220, 38, 38, 0.5);
+  outline-offset: 2px;
+}
+
+.funnel__status-text {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #991b1b;
+}
+
+.funnel__submit-note {
+  margin: -0.25rem 0 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--funnel-muted);
 }
 </style>

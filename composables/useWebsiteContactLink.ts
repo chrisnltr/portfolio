@@ -1,6 +1,9 @@
 import { computed } from "vue";
 import { contactPath } from "~/data/navigation";
-import { websiteContactQuery } from "~/utils/marketingAttribution";
+import {
+  softwareContactQuery,
+  websiteContactQuery,
+} from "~/utils/marketingAttribution";
 
 /**
  * NuxtLink target for the website landing → contact funnel transition.
@@ -8,13 +11,19 @@ import { websiteContactQuery } from "~/utils/marketingAttribution";
  */
 export function useWebsiteContactLink() {
   const route = useRoute();
+  const query = () =>
+    route.query as Record<string, string | string[] | undefined>;
 
   const contactTo = computed(() => ({
     path: contactPath,
-    query: websiteContactQuery(
-      route.query as Record<string, string | string[] | undefined>,
-    ),
+    query: websiteContactQuery(query()),
   }));
 
-  return { contactTo, contactPath };
+  /** Same funnel with "Software" preselected (`?projekt=software`). */
+  const softwareContactTo = computed(() => ({
+    path: contactPath,
+    query: softwareContactQuery(query()),
+  }));
+
+  return { contactTo, softwareContactTo, contactPath };
 }

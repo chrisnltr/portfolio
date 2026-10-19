@@ -1,12 +1,26 @@
 export type WebsiteCtaPlacement =
   | "hero"
+  | "header"
   | "projects"
   | "process"
   | "pricing"
+  | "software"
+  | "faq"
   | "final"
   | "unknown";
 
-export type FunnelStepName = "needs" | "budget" | "details";
+/** Which offer a landing CTA leads to (non-PII enum). */
+export type WebsiteCtaOffer = "website" | "software";
+
+/** Funnel entry: preselected via `?projekt=` or chosen in the form. */
+export type FunnelProjectType = "website" | "software" | "unspecified";
+
+/**
+ * `needs` / `budget` belong to the earlier three-step funnel and stay
+ * in the enum so historical reports remain readable. `project` is the combined
+ * needs + budget step of the current two-step flow; `details` is the contact step.
+ */
+export type FunnelStepName = "needs" | "budget" | "project" | "details";
 
 export type FunnelBudgetBand =
   | "under_1500"
@@ -51,7 +65,10 @@ export type AnalyticsEventProps = {
   status?: string;
   page_type?: "website_landing";
   cta_placement?: WebsiteCtaPlacement;
+  offer?: WebsiteCtaOffer;
   destination?: "contact_funnel";
+  /** Number of steps in the funnel variant shown (1 = preselected single form). */
+  step_total?: number;
   step_number?: number;
   step_name?: FunnelStepName;
   budget_band?: FunnelBudgetBand;
