@@ -91,9 +91,9 @@ const { root } = useRevealGroup();
 const copy = computed(() => messages.value.projectReferences);
 
 const referenceOrder: ProjectReferenceId[] = [
-  "stallzentrale",
-  "cantus-halle",
   "ls-aktivstall",
+  "cantus-halle",
+  "stallzentrale",
 ];
 
 const cards = computed(() =>
